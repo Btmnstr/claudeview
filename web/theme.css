@@ -344,6 +344,42 @@ html, body {
   z-index: 10;
 }
 
+/* The bar between a full document and its closing message, framed so it reads as
+   part of the viewer and not of the document below it. */
+.companion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin: 10px 16px 0;
+  padding: 7px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.8em;
+}
+
+.companion-link {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.companion-link:hover {
+  text-decoration: underline;
+}
+
+.companion-link .ago {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
 /* Content pane — the reading surface. Prose is capped to a comfortable
    measure and centred; wide code and tables scroll within it. */
 
@@ -535,6 +571,7 @@ html, body {
 @media print {
   .header,
   .tabs,
+  .companion,
   .content-pane .pin,
   .content-pane .star,
   .content-pane .download {

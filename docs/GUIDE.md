@@ -249,6 +249,18 @@ Manual `Write`s reuse the exact key via `bin/claudeview-session`; outside a git
 repo it prints just the directory name, so supply your own `<intention>~<doc>` in
 that case.
 
+### A document and its closing message
+
+A turn often leaves a full document and, seconds later, a short closing message about
+it (`reply`, or a `summary` Claude wrote). The full document gets the screen, with a
+bar above it that links to the message; the message has one that leads back. Opening
+the repo's tab goes to the full document too.
+
+A message belongs to a document of the same repo and branch, or to a research
+document of the same repo, written at most a minute before it. One with no such
+document is shown like any other. Two sessions working in one repo can therefore,
+rarely, have the message of one linked to the research of the other.
+
 ### Diagrams and images
 
 A tab is Markdown, so beyond prose, tables and highlighted code it can carry

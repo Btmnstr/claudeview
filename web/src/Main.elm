@@ -4,7 +4,8 @@ port module Main exposing (main)
 
 It knows almost nothing: on every SSE ping it re-fetches `/content` (the list of
 tabs, already rendered to HTML by the server, plus the directories being watched)
-and shows the tab the server marks as focused — the most recently modified one.
+and shows the tab the server marks as focused — the most recently modified one, or
+the full document that one rounds off (see PAIRING).
 Clicking a tab pins it until the next content change.
 
 Tabs are named `<repo>~<branch>~<doc>`, so the viewer folds them into one
@@ -293,13 +294,14 @@ holdInPlace model content =
 
 
 {-| A refresh with new content while unpinned, or one without the document on
-screen: adopt the server's focus (newest-modified) and clear that group's dot.
+screen: adopt the server's focus (newest-modified), or the full document it
+accompanies, and clear that group's dot.
 -}
 adoptFocus : Model -> Content -> Model
 adoptFocus model content =
     { model
         | tabs = content.tabs
-        , focus = content.focus
+        , focus = Maybe.map (leadingDoc content.tabs) content.focus
         , watching = content.watching
         , alerts = clearAlert content.focus model.alerts
     }
@@ -507,11 +509,15 @@ groupSpansMultipleBranches group =
     List.length branches > 1
 
 
-{-| The name of a group's newest document — where its primary button jumps to.
+{-| Where a group's primary button jumps to: its newest document, or the full
+document that one accompanies.
 -}
 newestDocName : Group -> String
 newestDocName group =
-    group.tabs |> List.head |> Maybe.map .name |> Maybe.withDefault group.key
+    group.tabs
+        |> List.head
+        |> Maybe.map (.name >> leadingDoc group.tabs)
+        |> Maybe.withDefault group.key
 
 
 {-| Fold the flat tab list into alphabetical groups (a `Dict` orders its keys),
@@ -537,6 +543,98 @@ toGroups tabs =
                 in
                 { key = key, label = label, tabs = sorted }
             )
+
+
+
+-- PAIRING
+
+
+{-| How soon after its full document a closing message must come to belong to it.
+A turn that writes both does so within seconds; a later turn's message stands alone.
+-}
+pairingSeconds : Int
+pairingSeconds =
+    60
+
+
+{-| The branch position of a document named by its topic, `repo~research~topic`.
+-}
+researchPart : String
+researchPart =
+    "research"
+
+
+{-| How much of a turn's result a document carries. `reply` is the hook's copy of the
+closing message, `summary` a short account Claude wrote; anything else is a full
+document.
+-}
+weight : Tab -> Int
+weight tab =
+    case docPart tab.name of
+        "reply" ->
+            0
+
+        "summary" ->
+            1
+
+        _ ->
+            2
+
+
+{-| Was `closing` written to round off `full`? The hook files its message under the
+branch even when the session wrote research, so research pairs across branches.
+-}
+accompanies : Tab -> Tab -> Bool
+accompanies full closing =
+    let
+        sameWork =
+            List.member (branchPart full.name) [ branchPart closing.name, researchPart ]
+
+        delay =
+            closing.mtime - full.mtime
+    in
+    (weight full > weight closing)
+        && (groupKey full.name == groupKey closing.name)
+        && sameWork
+        && (delay >= 0 && delay <= pairingSeconds)
+
+
+{-| The document a closing message accompanies: the weightiest, then the newest.
+-}
+fullDocOf : List Tab -> Tab -> Maybe Tab
+fullDocOf tabs closing =
+    tabs
+        |> List.filter (\full -> accompanies full closing)
+        |> List.sortBy (\full -> ( weight full, full.mtime ))
+        |> last
+
+
+{-| The closing messages that lead back to this document.
+-}
+closingDocsOf : List Tab -> Tab -> List Tab
+closingDocsOf tabs full =
+    List.filter
+        (\tab -> Maybe.map .name (fullDocOf tabs tab) == Just full.name)
+        tabs
+
+
+{-| The document to show for `name`: the full one it accompanies, else itself.
+-}
+leadingDoc : List Tab -> String -> String
+leadingDoc tabs name =
+    tabNamed name tabs
+        |> Maybe.andThen (fullDocOf tabs)
+        |> Maybe.map .name
+        |> Maybe.withDefault name
+
+
+tabNamed : String -> List Tab -> Maybe Tab
+tabNamed name tabs =
+    tabs |> List.filter (\tab -> tab.name == name) |> List.head
+
+
+
+-- CLEARING
 
 
 {-| How many documents a tab-group keeps when "Clear old" prunes it.
@@ -607,6 +705,7 @@ view model =
         [ header model
         , backdrop model.openGroup
         , div [ class "tabs" ] (List.map (groupView model) (toGroups model.tabs))
+        , companionBar model
         , contentPane model
         ]
 
@@ -792,10 +891,50 @@ backdrop open =
     viewIf (open /= Nothing) (div [ class "menu-backdrop", onClick CloseMenu ] [])
 
 
+{-| The way between a full document and the closing message that goes with it. It sits
+outside the content pane, clear of the pin and star. With nothing to link it is still
+an (empty) node: were it to come and go, the `raw-html` element after it could be
+rebuilt and lose the scroll positions it remembers.
+-}
+companionBar : Model -> Html Msg
+companionBar model =
+    case focusedTab model of
+        Nothing ->
+            text ""
+
+        Just tab ->
+            case ( fullDocOf model.tabs tab, closingDocsOf model.tabs tab ) of
+                ( Just full, _ ) ->
+                    companionLinks model.now "← Full document:" [ full ]
+
+                ( Nothing, [] ) ->
+                    text ""
+
+                ( Nothing, closing ) ->
+                    companionLinks model.now "Summary:" closing
+
+
+companionLinks : Int -> String -> List Tab -> Html Msg
+companionLinks now label tabs =
+    let
+        link tab =
+            button [ class "companion-link", onClick (Focus tab.name) ]
+                [ text (docPart tab.name)
+                , span [ class "ago" ] [ text (relative now tab.mtime) ]
+                ]
+    in
+    div [ class "companion" ] (span [] [ text label ] :: List.map link tabs)
+
+
+focusedTab : Model -> Maybe Tab
+focusedTab model =
+    Maybe.andThen (\name -> tabNamed name model.tabs) model.focus
+
+
 contentPane : Model -> Html Msg
 contentPane model =
-    case List.filter (\tab -> Just tab.name == model.focus) model.tabs of
-        tab :: _ ->
+    case focusedTab model of
+        Just tab ->
             -- The pin sits fixed over the top-left of the scrolling body, so it
             -- rides in a positioned wrapper rather than inside `raw-html` itself.
             -- `<raw-html>` is a custom element (see viewer.js) that renders the
@@ -813,7 +952,7 @@ contentPane model =
                     []
                 ]
 
-        [] ->
+        Nothing ->
             div [ class "content empty" ]
                 [ text (emptyMessage model.watching) ]
 

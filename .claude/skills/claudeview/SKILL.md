@@ -37,6 +37,8 @@ document joins that repo's `plan` and `reply` instead of forming a stray group.
   `research-tabs`).
 - **Reuse a stable `<doc>`** so an update *replaces* that tab instead of spawning a
   new one.
+- **A `summary` beside a full document** is linked from it, and the full document keeps
+  the screen, provided you write the summary last and within a minute.
 - **Outside a git repo** the helper prints just the directory name; supply your own
   `<intention>~<doc>` (e.g. `refactor-auth~notes`) so the work still groups.
 
