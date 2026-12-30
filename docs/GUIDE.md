@@ -238,6 +238,19 @@ not know about yours: star what matters in the one you clear from. The button ta
 one-way delete never fires on a stray click — and it hides entirely when there is
 nothing old enough to remove.
 
+### Removing a whole group
+
+When a project is finished, open its group's dropdown (the caret beside its name) and
+choose **Remove group** at the bottom. It takes the same two clicks as "Clear old" and
+is just as final: the group's `.md` files and their images are **deleted for good**.
+
+- **Starred documents are kept**, and the group stays with only those in it. The same
+  caution applies: only the stars of the browser you remove it from count.
+- `plan (live)` has no such control, since its files belong to Claude Code.
+- The group comes back if a session writes to it again.
+- If anything changes between the two clicks — a new document, a star — the first
+  click no longer counts, so you never delete more than the button said.
+
 ### Tabs and session grouping
 
 The hook names each tab **`<repo>~<branch>~<doc>`**: the git repo (a bare-repo +
@@ -308,7 +321,7 @@ browser-side JavaScript.
 
   Name an image after its document, `<session>~<doc>~<what>.png` (or `.jpg`,
   `.webp`, … — whatever the file is): names then never collide between branches or
-  repos, and "Clear old" removes the image together with the document. Put the image
+  repos, and deleting a document in the viewer removes its images too. Put the image
   in place before you write the document. A replaced image shows once its document
   has been written again.
 
@@ -400,7 +413,7 @@ Set on the viewer machine, for `bin/claudeview-open`:
 | `GET` | `/download/<name>` | The tab's raw Markdown, as a file download (`Content-Disposition: attachment`). |
 | `POST` | `/push?tab=<name>` | Write the request body to `<name>.md` in the first directory of `WATCH_DIR`; characters outside `A-Z a-z 0-9 _ . ~ -` become `_`. |
 | `POST` | `/tick` | Set one checkbox in a document's file — see [Ticking off a task list](#ticking-off-a-task-list). Body `{"document": name, "task": task, "checked": bool}`, with `task` from the checkbox's `data-task`. 403 when the file is read-only, 404 when there is none, 409 when it has changed. |
-| `POST` | `/delete` | Delete documents and their images — see [Clearing old documents](#clearing-old-documents). Body `{"delete": [names]}`: the viewer sends the exact list. |
+| `POST` | `/delete` | Delete documents and their images — see [Clearing old documents](#clearing-old-documents) and [Removing a whole group](#removing-a-whole-group). Body `{"delete": [names]}`: the viewer sends the exact list. |
 
 A malformed `POST` is answered with 400, a body over 8 MB with 413, and one made by
 another site's page with 403.
