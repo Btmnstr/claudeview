@@ -1,0 +1,15 @@
+# Keep host artifacts out of the build context: they are large, and none of them
+# may leak into an image that is meant to be built from source.
+.git
+.tools
+.playwright-mcp
+server/_build
+server/deps
+server/tmp
+server/content
+web/elm-stuff
+web/elm.js
+
+# Personal documents; only the seeded setup guide belongs in the image.
+content/*
+!content/welcome.md
