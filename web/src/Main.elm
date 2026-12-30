@@ -830,7 +830,8 @@ caretButton key =
 -}
 groupMenu : Int -> Set String -> Bool -> List Tab -> Html Msg
 groupMenu now starred showBranch tabs =
-    div [ class "tab-menu" ] (List.map (menuItem now starred showBranch) tabs)
+    div [ class "tab-menu" ]
+        [ div [ class "tab-menu-list" ] (List.map (menuItem now starred showBranch) tabs) ]
 
 
 {-| A dropdown entry: the document type, prefixed with its branch only when the

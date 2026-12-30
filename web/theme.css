@@ -288,9 +288,12 @@ html, body {
   color: var(--fg);
 }
 
-/* Dropdown of a group's documents, newest-first. */
+/* Dropdown of a group's documents, newest-first. A long list scrolls inside it. */
 
 .tab-menu {
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
   position: absolute;
   top: 100%;
   left: 0;
@@ -303,6 +306,10 @@ html, body {
   border-radius: 6px;
   box-shadow: 0 4px 12px #0003;
   overflow: hidden;
+}
+
+.tab-menu-list {
+  overflow-y: auto;
 }
 
 .tab-menu-item {
