@@ -15,9 +15,9 @@ newest is shown automatically. Two things feed it, and both need a one-time wire
 - [ ] **Wire the hooks** — merge `hooks/settings.snippet.json` from your checkout
       into `~/.claude/settings.json`, editing the two absolute paths to point at it.
       Mirrors every **plan** (before you approve) and each turn's **last message**.
-- [ ] **Pre-approve the writes** — add `"Edit(~/.claudeview/**)"` to
-      `permissions.allow` in `~/.claude/settings.json`, so Claude never asks before
-      writing a tab.
+- [ ] **Pre-approve the writes** — add `"Edit(~/.claudeview/**)"` and
+      `"Bash(claudeview-session)"` to `permissions.allow` in
+      `~/.claude/settings.json`, so Claude never asks before writing a tab.
 - [ ] **Expose `claudeview-session`** — `ln -s "$PWD/bin/claudeview-session"
       ~/.local/bin/`, so a manual `Write` groups with the hook's tabs under one
       `repo` tab.

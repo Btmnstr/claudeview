@@ -12,12 +12,15 @@ output that rewards a full screen.
 
 ## Name the tab
 
-Build the prefix with the helper, then add the kind of document:
+Run the helper on its own, exactly as shown, since that is the command the user has
+pre-approved:
 
 ```sh
-claudeview-session                                 # -> zombiesnack~main
-~/.claudeview/$(claudeview-session)~review.md      # zombiesnack~main~review.md
+claudeview-session
 ```
+
+Then add the kind of document to what it prints: `zombiesnack~main` becomes
+`~/.claudeview/zombiesnack~main~review.md`.
 
 `claudeview-session` prints `<repo>~<branch>` — the same key the hook uses, so your
 document joins that repo's `plan` and `reply` instead of forming a stray group.

@@ -27,15 +27,19 @@ Native Windows (no WSL) is not supported: `docker-compose.yml` interpolates
 
 ### Approve the writes once
 
-The README shows the one rule to add — `"Edit(~/.claudeview/**)"` under
-`permissions.allow`. This is why it is shaped that way.
+The README shows the two rules to add under `permissions.allow`:
+`"Edit(~/.claudeview/**)"` for the documents and `"Bash(claudeview-session)"` for the
+helper that names them. This is why they are shaped that way.
 
 One `Edit` rule is enough: file-permission checks only honor `Edit(path)` rules,
 and an `Edit` rule covers **all** file-editing tools (Write, Edit, NotebookEdit).
 A separate `Write(...)` rule is inert — Claude warns that it is not matched — so
 don't add one. `**` covers every file under the directory.
 
-Put it in `~/.claude/settings.json` rather than a project's own settings: user
+The `Bash` rule matches the helper run on its own, without arguments, which is all
+it needs. A longer command that contains it is still asked about.
+
+Put them in `~/.claude/settings.json` rather than a project's own settings: user
 scope applies to every project, which is what you want, since `~/.claudeview` is
 shared by all of them.
 

@@ -149,20 +149,21 @@ tabs can never drift into different groups. Symlink it onto your `PATH` once:
 ln -s "$PWD/bin/claudeview-session" ~/.local/bin/
 ```
 
-`~/.claudeview` sits outside your project, so Claude asks before writing there.
-Pre-approve it for **all** sessions by adding to `~/.claude/settings.json`:
+`~/.claudeview` sits outside your project, so Claude asks before writing there, and
+before running the helper. Pre-approve both for **all** sessions by adding to `~/.claude/settings.json`:
 
 ```json
 {
   "permissions": {
     "allow": [
-      "Edit(~/.claudeview/**)"
+      "Edit(~/.claudeview/**)",
+      "Bash(claudeview-session)"
     ]
   }
 }
 ```
 
-That one `Edit` rule covers Write too — don't add a separate `Write(...)` rule,
+The `Edit` rule covers Write too — don't add a separate `Write(...)` rule,
 it is inert. [Approve the writes once](docs/GUIDE.md#approve-the-writes-once)
 explains why, and what to match if you point the viewer elsewhere.
 
