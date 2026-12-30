@@ -1,6 +1,6 @@
 # Everything a test run writes lives under one scratch directory in the system's
 # temp dir. ExUnit's own `:tmp_dir` would put it in the working tree, and on an NFS
-# checkout a listing can stay stale for seconds after a file is created.
+# checkout a file created right after a listing can stay missing from the next ones.
 root = Path.join(System.tmp_dir!(), "claudeview-test-#{System.pid()}")
 
 defmodule Claudeview.ScratchDir do
