@@ -24,7 +24,12 @@ Then add the kind of document to what it prints: `zombiesnack~main` becomes
 
 `claudeview-session` prints `<repo>~<branch>` — the same key the hook uses, so your
 document joins that repo's `plan` and `reply` instead of forming a stray group.
-`<doc>` names the kind: `review`, `research`, `notes`, `summary`.
+`<doc>` names the kind: `review`, `notes`, `summary`.
+
+**Research is named by its topic, not the branch.** Run the helper as above, but put
+`research` in the branch's place and a few hyphenated words for the topic last:
+`zombiesnack~main` becomes `~/.claudeview/zombiesnack~research~servo-noise.md`. Use a
+topic again only to update that same research.
 
 - **Always build the prefix from the helper.** A hand-typed name is what strands a
   tab: with no `~` in it the viewer falls back to the legacy rule and groups on the
@@ -33,8 +38,8 @@ document joins that repo's `plan` and `reply` instead of forming a stray group.
 - **Never use `plan` or `reply` as `<doc>`.** The hooks write those (`reply` is a copy
   of each turn's closing message) and would overwrite yours.
 - **`~` is the only structural delimiter.** Don't put `~` inside a component; use
-  `-`/`_` freely (`repo~main~research-tabs` groups under `repo`, doc
-  `research-tabs`).
+  `-`/`_` freely (`repo~main~review-tabs` groups under `repo`, doc
+  `review-tabs`).
 - **Reuse a stable `<doc>`** so an update *replaces* that tab instead of spawning a
   new one.
 - **A `summary` beside a full document** is linked from it, and the full document keeps

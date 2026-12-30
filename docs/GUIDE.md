@@ -245,6 +245,12 @@ Two document names are the hooks' own: `plan` and `reply` (the closing message o
 the latest turn). They are overwritten without asking, so give anything written on
 purpose another name.
 
+**Research is named by its topic**: `<repo>~research~<topic>`, with `research` in the
+branch's place. It often has nothing to do with the branch that happens to be checked
+out, and this way it reads as `research / <topic>` in the dropdown and is safe from
+another session on the same branch. The hook cannot tell that a session is doing
+research, so its `reply` and `plan` still go by the branch.
+
 Manual `Write`s reuse the exact key via `bin/claudeview-session`; outside a git
 repo it prints just the directory name, so supply your own `<intention>~<doc>` in
 that case.

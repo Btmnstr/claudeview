@@ -133,8 +133,9 @@ Add a line like this to your project `CLAUDE.md` (or global `~/.claude/CLAUDE.md
 > `~/.claudeview/$(claudeview-session)~<doc>.md`. `claudeview-session` prints this
 > session's `<repo>~<branch>` key, so the document groups with the repo's plan
 > under one `repo` tab (the branch shows in the doc label). `<doc>` names the kind
-> of document — `review`, `research`, `summary`. Reuse a stable `<doc>` so an
-> update replaces that tab instead of spawning a new one. Never use `plan` or
+> of document — `review`, `notes`, `summary`. Reuse a stable `<doc>` so an
+> update replaces that tab instead of spawning a new one. Name research by its topic
+> instead of the branch: `<repo>~research~<topic>.md`. Never use `plan` or
 > `reply`: the hooks write those and would overwrite yours.
 
 Claude then curates the viewer with the ordinary `Write` tool — no MCP. This is
