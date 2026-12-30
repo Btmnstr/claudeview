@@ -7,6 +7,7 @@ defmodule Claudeview.MixProject do
       version: "0.1.0",
       elixir: "~> 1.15",
       start_permanent: Mix.env() == :prod,
+      aliases: aliases(),
       deps: deps()
     ]
   end
@@ -17,6 +18,10 @@ defmodule Claudeview.MixProject do
       mod: {Claudeview.Application, []}
     ]
   end
+
+  # test_helper.exs starts the app itself, once it has pointed it at a scratch
+  # directory; started any earlier it would watch and serve the real defaults.
+  defp aliases, do: [test: "test --no-start"]
 
   defp deps do
     [

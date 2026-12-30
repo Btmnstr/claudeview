@@ -5,6 +5,8 @@ defmodule Claudeview.GcTest do
 
   alias Claudeview.Gc
 
+  setup {Claudeview.ScratchDir, :create}
+
   # A tab's file is `<dir>/<name>.md`, `mtime` giving its age (seconds resolution).
   defp write(dir, name, mtime) do
     path = Path.join(dir, name <> ".md")
@@ -20,7 +22,6 @@ defmodule Claudeview.GcTest do
     |> Enum.sort()
   end
 
-  @tag :tmp_dir
   test "remove/2 deletes the named files across dirs and reports what it removed", %{tmp_dir: tmp} do
     a = Path.join(tmp, "a")
     b = Path.join(tmp, "b")
@@ -37,7 +38,6 @@ defmodule Claudeview.GcTest do
     assert names(b) == []
   end
 
-  @tag :tmp_dir
   test "sweep/2 keeps the newest `keep` files and deletes the rest", %{tmp_dir: tmp} do
     for i <- 1..12, do: write(tmp, "plan-#{i}", 1000 + i)
 
@@ -48,7 +48,6 @@ defmodule Claudeview.GcTest do
     assert names(tmp) == Enum.sort(for i <- 3..12, do: "plan-#{i}")
   end
 
-  @tag :tmp_dir
   test "sweep/2 keeps everything when a dir holds `keep` or fewer files", %{tmp_dir: tmp} do
     for i <- 1..5, do: write(tmp, "plan-#{i}", 1000 + i)
 

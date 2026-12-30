@@ -5,8 +5,6 @@
 .playwright-mcp
 server/_build
 server/deps
-server/tmp
-server/content
 web/elm-stuff
 web/elm.js
 
