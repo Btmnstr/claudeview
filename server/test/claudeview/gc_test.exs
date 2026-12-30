@@ -1,7 +1,9 @@
 defmodule Claudeview.GcTest do
-  @moduledoc "Exercises the file removal and newest-N sweep behind \"Clear old\"."
+  @moduledoc "Exercises the file removal behind \"Clear old\"."
 
   use ExUnit.Case, async: true
+
+  import ExUnit.CaptureLog
 
   alias Claudeview.Gc
 
@@ -38,20 +40,14 @@ defmodule Claudeview.GcTest do
     assert names(b) == []
   end
 
-  test "sweep/2 keeps the newest `keep` files and deletes the rest", %{tmp_dir: tmp} do
-    for i <- 1..12, do: write(tmp, "plan-#{i}", 1000 + i)
+  test "remove/2 logs a file it cannot delete", %{tmp_dir: tmp} do
+    write(tmp, "proj~main~stuck", 100)
+    File.chmod!(tmp, 0o500)
+    on_exit(fn -> File.chmod!(tmp, 0o700) end)
 
-    swept = Gc.sweep([tmp], 10)
+    log = capture_log(fn -> assert Gc.remove(["proj~main~stuck"], [tmp]) == [] end)
 
-    # The two oldest (mtimes 1001, 1002) go; the newest ten stay.
-    assert swept == 2
-    assert names(tmp) == Enum.sort(for i <- 3..12, do: "plan-#{i}")
-  end
-
-  test "sweep/2 keeps everything when a dir holds `keep` or fewer files", %{tmp_dir: tmp} do
-    for i <- 1..5, do: write(tmp, "plan-#{i}", 1000 + i)
-
-    assert Gc.sweep([tmp], 10) == 0
-    assert length(names(tmp)) == 5
+    assert log =~ "Could not delete"
+    assert names(tmp) == ["proj~main~stuck"]
   end
 end

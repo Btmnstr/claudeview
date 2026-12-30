@@ -90,17 +90,12 @@ defmodule Claudeview.Router do
     send_resp(conn, 200, "ok\n")
   end
 
-  # "Clear old" garbage collection. The viewer, which alone knows the grouping and
-  # which documents are starred, sends the exact list of stale tabs to delete plus
-  # its keep-count; the server just removes their files. It also sweeps each
-  # collapsed (plan-mode) directory down to the newest `keep` files — those pile up
-  # invisibly, so the UI can't name them. Body: {"delete": [names], "keep": n}.
+  # "Clear old": the viewer, which alone knows the grouping and which documents are
+  # starred, sends the exact list of stale tabs. Body: {"delete": [names]}.
   post "/clear-old" do
     {:ok, body, conn} = read_body(conn)
-    params = decode_body(body)
-    names = Map.get(params, "delete", [])
-    keep = Map.get(params, "keep", Claudeview.Config.keep_per_group())
-    send_resp(conn, 200, "removed #{clear_old(names, keep)}\n")
+    names = body |> decode_body() |> Map.get("delete", [])
+    send_resp(conn, 200, "removed #{clear_old(names)}\n")
   end
 
   match _ do
@@ -144,19 +139,15 @@ defmodule Claudeview.Router do
     end
   end
 
-  # Delete the named stale tabs from the per-file dirs, then sweep each collapsed
-  # directory to its newest `keep` files — together leaving the watch tree
-  # mirroring what the UI still shows. Returns the number of files removed. The
-  # watcher's next poll would drop the vanished tabs on its own; the explicit
-  # `Store.drop/1` makes them disappear from the viewer at once.
-  defp clear_old(names, keep) do
-    specs = WatchDir.specs()
-    per_file = for {dir, nil} <- specs, do: dir
-    collapsed = for {dir, tab} <- specs, tab != nil, do: dir
-
-    removed = Claudeview.Gc.remove(names, per_file)
+  # Delete the named tabs' files and return how many went. Only plain directories
+  # are touched: a collapsed one belongs to somebody else, and its tab hides all but
+  # the newest file. The watcher would drop the tabs on its next poll; doing it here
+  # makes them disappear from the viewer at once.
+  defp clear_old(names) do
+    plain_dirs = for {dir, nil} <- WatchDir.specs(), do: dir
+    removed = Claudeview.Gc.remove(names, plain_dirs)
     Enum.each(removed, &Claudeview.Store.drop/1)
-    length(removed) + Claudeview.Gc.sweep(collapsed, keep)
+    length(removed)
   end
 
   @content_types %{

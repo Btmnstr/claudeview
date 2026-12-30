@@ -210,8 +210,8 @@ What it keeps:
   deleted.
 - **Starred documents are always kept**, and count toward the ten — so a starred
   reference survives a cull of newer, disposable output.
-- The collapsed plan directory is swept to the same depth, clearing the old plan
-  files that pile up invisibly behind the single `plan (live)` tab.
+- **Plan files are never touched.** They belong to Claude Code, and the container
+  mounts their directory read-only.
 
 Since a starred document's protection is only as good as the viewer's *current*
 star state (stars reset on reload), re-star what matters before a big clear. The
@@ -330,7 +330,7 @@ Set on the viewer machine, for `bin/claudeview-open`:
 | `GET` | `/media/<name>` | An image file from `WATCH_DIR`, for Markdown `![alt](name.png)`. |
 | `GET` | `/download/<name>` | The tab's raw Markdown, as a file download (`Content-Disposition: attachment`). |
 | `POST` | `/push?tab=<name>` | Write the request body to `<name>.md` in `WATCH_DIR`. |
-| `POST` | `/clear-old` | Prune (delete) stale documents — see [Clearing old documents](#clearing-old-documents). Body `{"delete": [names], "keep": n}`: the viewer sends the exact stale list plus its keep-depth, and the server also sweeps each collapsed directory to its newest `keep` files. |
+| `POST` | `/clear-old` | Prune (delete) stale documents — see [Clearing old documents](#clearing-old-documents). Body `{"delete": [names]}`: the viewer sends the exact stale list. |
 
 ## Development
 

@@ -121,7 +121,7 @@ defmodule Claudeview.RouterTest do
 
   test "POST /clear-old removes exactly the named documents", %{content: content, secret: secret} do
     for name <- ["stale", "kept"], do: File.write!(Path.join(content, name <> ".md"), name)
-    body = Jason.encode!(%{delete: ["stale", "missing", "../secret"], keep: 10})
+    body = Jason.encode!(%{delete: ["stale", "missing", "../secret"]})
     conn = request(:post, "/clear-old", body)
 
     assert conn.status == 200

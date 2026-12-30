@@ -355,9 +355,8 @@ fetchContent =
     Http.get { url = "/content", expect = Http.expectJson GotContent decoder }
 
 
-{-| Ask the server to delete the given stale documents. The keep-count rides along
-so the server sweeps its collapsed (plan-mode) directories to the same depth. The
-response carries nothing we need — a follow-up `fetchContent` shows the result.
+{-| Ask the server to delete the given stale documents. The response carries nothing
+we need — a follow-up `fetchContent` shows the result.
 -}
 clearOld : List String -> Cmd Msg
 clearOld names =
@@ -365,11 +364,7 @@ clearOld names =
         { url = "/clear-old"
         , body =
             Http.jsonBody
-                (E.object
-                    [ ( "delete", E.list E.string names )
-                    , ( "keep", E.int keepPerGroup )
-                    ]
-                )
+                (E.object [ ( "delete", E.list E.string names ) ])
         , expect = Http.expectWhatever GotCleared
         }
 
@@ -522,8 +517,7 @@ toGroups tabs =
             )
 
 
-{-| How many documents a tab-group keeps when "Clear old" prunes it. The number is
-sent to the server so its plan-directory sweep uses the same depth.
+{-| How many documents a tab-group keeps when "Clear old" prunes it.
 -}
 keepPerGroup : Int
 keepPerGroup =
