@@ -72,7 +72,8 @@ _check-fast:
 # The full gate: adds compilation, Elm's type check and Credo.
 .PHONY: _check
 _check: _check-fast
-	cd server && mix deps.get
+	cd server && mix deps.get --check-locked
+	cd server && mix hex.audit
 	cd server && mix compile --warnings-as-errors
 	cd server && mix credo --strict
 	cd web && elm make src/Main.elm --output=/dev/null
