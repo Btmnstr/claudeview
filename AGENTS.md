@@ -40,18 +40,21 @@ Everything runs in a pinned Docker image via the Makefile. The host needs only
 Docker + make (host Elixir is too old — 1.14 vs required 1.15).
 
 ```
-make check        # full gate: format-check, compile --warnings-as-errors, credo --strict, elm make
+make check        # full gate: format-check, hex.audit, compile --warnings-as-errors, credo --strict, tests, elm make
 make check-fast   # format + shell lint only (the pre-commit hook)
 make format       # apply mix format / elm-format / shfmt in place
 ```
 
 Run the app to eyeball a change: `docker compose build claudeview` then run the
-`claudeview-claudeview` image with `-e WATCH_DIR=/content -v <dir>:/content`; the
-app image (not the tools image) has `cmark-gfm`, `chroma`, `graphviz`, `mmdr`, `curl`.
+`claudeview-claudeview` image with `-e WATCH_DIR=/content -v <dir>:/content`; both
+images have `cmark-gfm`, `chroma`, `graphviz` and `mmdr` (the shared `runtime` stage).
 
-Tests: `server/test/` (ExUnit). Run with `... tools sh -c 'cd server && mix test'`.
-`mix test` boots the app, so the supervised `Store` is already running — reuse it
-with unique tab names rather than `start_supervised` (which collides on the name).
+Tests: `server/test/` (ExUnit) and `hooks/claudeview-lib-test.sh`, both part of
+`make check`. For ExUnit alone: `... tools sh -c 'cd server && mix test'`.
+`test_helper.exs` boots the app on a free port and scratch directories, so the
+supervised `Store` is already running — reuse it with unique tab names rather than
+`start_supervised` (which collides on the name). Get a temporary directory from
+`setup {Claudeview.ScratchDir, :create}`, not `:tmp_dir`, which is unreliable on NFS.
 
 ## Config (server env vars — see docs/GUIDE.md "Configuration")
 

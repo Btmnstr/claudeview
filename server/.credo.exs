@@ -3,7 +3,7 @@
   configs: [
     %{
       name: "default",
-      files: %{included: ["lib/", "config/"]},
+      files: %{included: ["lib/", "config/", "test/"]},
       strict: true
     }
   ]

@@ -10,7 +10,7 @@
 #
 # Day to day:
 #   make format         apply every formatter in place
-#   make check          the full gate: format, compile, type-check, lint
+#   make check          the full gate: format, audit, compile, type-check, lint, test
 #   make check-fast     format + shell lint only (what the pre-commit hook runs)
 #
 # The public targets dispatch into the container; the _prefixed targets are the
@@ -29,6 +29,7 @@ RUN := docker compose run --rm \
 # Every hand-written shell script, formatted and linted as a set.
 SHELL_FILES := bin/claudeview-open bin/claudeview-session \
                hooks/claudeview-push hooks/claudeview-lib.sh \
+               hooks/claudeview-lib-test.sh \
                githooks/pre-commit githooks/pre-push
 
 .PHONY: help
@@ -69,11 +70,14 @@ _check-fast:
 	shellcheck $(SHELL_FILES)
 	shfmt -d -i 2 -ci $(SHELL_FILES)
 
-# The full gate: adds compilation, Elm's type check and Credo.
+# The full gate: adds the dependency audit, compilation, Credo, the tests and
+# Elm's type check.
 .PHONY: _check
 _check: _check-fast
 	cd server && mix deps.get --check-locked
 	cd server && mix hex.audit
 	cd server && mix compile --warnings-as-errors
 	cd server && mix credo --strict
+	cd server && mix test
+	hooks/claudeview-lib-test.sh
 	cd web && elm make src/Main.elm --output=/dev/null

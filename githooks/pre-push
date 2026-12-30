@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # pre-push — the full quality gate before code leaves the machine: everything
-# the pre-commit hook checks, plus Elixir compilation (warnings as errors),
-# Credo, and the Elm compiler's type check. See the root Makefile.
+# the pre-commit hook checks, plus a dependency audit, Elixir compilation
+# (warnings as errors), Credo, the tests, and the Elm compiler's type check. See the root Makefile.
 #
 # Enable with:  make install-hooks
 # Skip once:    git push --no-verify

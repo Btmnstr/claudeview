@@ -360,16 +360,24 @@ Elm or shellcheck, and no version drift between machines.
 make tools          # once: build the image, warm the hex/rebar/deps caches
 make install-hooks  # once, optional: run the checks on commit and push
 make format         # apply every formatter in place
-make check          # the full gate — format, compile, type-check, lint
+make check          # the full gate — format, audit, compile, type-check, lint, test
 ```
 
 What the gate covers, each with its language's canonical tool:
 
-| Language | Format | Static check |
-|---|---|---|
-| Elixir | `mix format` | `mix compile --warnings-as-errors`, `mix credo --strict` |
-| Elm | `elm-format` | `elm make` (the compiler is the type checker) |
-| Bash | `shfmt` | `shellcheck` |
+| Language | Format | Static check | Test |
+|---|---|---|---|
+| Elixir | `mix format` | `mix compile --warnings-as-errors`, `mix credo --strict` | `mix test` |
+| Elm | `elm-format` | `elm make` (the compiler is the type checker) | — |
+| Bash | `shfmt` | `shellcheck` | `hooks/claudeview-lib-test.sh` |
+
+The full gate also runs `mix hex.audit`, so it fails when a locked dependency has a
+known security advisory. Bring the lock file up to date with:
+
+```sh
+docker compose run --rm --user $(id -u):$(id -g) -e HOME=/work/.tools/home tools \
+  sh -c 'cd server && mix deps.update --all'
+```
 
 The git hooks are opt-in via `core.hooksPath` (set by `make install-hooks`,
 undone by `git config --unset core.hooksPath`). `pre-commit` runs the fast half
