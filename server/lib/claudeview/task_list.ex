@@ -38,7 +38,7 @@ defmodule Claudeview.TaskList do
     @checkbox
     |> Regex.replace(html, fn _whole, line, column, original ->
       item = elem(lines, String.to_integer(line) - 1) + String.to_integer(column) - 1
-      "<li>" <> checkbox(source, mark_offset(source, item), print, original)
+      ~s(<li class="task">) <> checkbox(source, mark_offset(source, item), print, original)
     end)
     |> String.replace(@position, "")
   end

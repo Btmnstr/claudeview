@@ -67,13 +67,13 @@ defmodule Claudeview.RenderTest do
 
   test "a checkbox shares a line with its text", %{tmp_dir: dir} do
     tight = render("- [ ] one\n- [x] two\n", dir)
-    assert tight =~ ~r|<li><input type="checkbox"[^>]*> one</li>|
-    assert tight =~ ~r|<li><input type="checkbox"[^>]*> two</li>|
+    assert tight =~ ~r|<li class="task"><input type="checkbox"[^>]*> one</li>|
+    assert tight =~ ~r|<li class="task"><input type="checkbox"[^>]*> two</li>|
 
     for marker <- ["-", "1."] do
       loose = render("#{marker} [ ] one\n\n#{marker} [x] two\n\n   more\n", dir)
-      assert loose =~ ~r|<li><p><input type="checkbox"[^>]*> one</p>|
-      assert loose =~ ~r|<li><p><input type="checkbox"[^>]*> two</p>\n<p>more</p>|
+      assert loose =~ ~r|<li class="task"><p><input type="checkbox"[^>]*> one</p>|
+      assert loose =~ ~r|<li class="task"><p><input type="checkbox"[^>]*> two</p>\n<p>more</p>|
     end
   end
 end

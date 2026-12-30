@@ -566,6 +566,71 @@ html, body {
   height: auto;
 }
 
+/* Task lists. The checkbox takes the place of the bullet, out in the margin, so the
+   text lines up with other lists; a numbered item keeps its number as well. */
+.content ul > .task {
+  list-style: none;
+}
+
+.content .task > input,
+.content .task > p > input {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  margin: 0 0.25em 0 0;   /* the space before the text makes up the rest */
+  font-size: inherit;
+  vertical-align: -0.04em;
+  background: var(--bg);
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+  cursor: pointer;
+  print-color-adjust: exact;   /* a printed tick is content, not decoration */
+}
+
+.content ul > .task > input,
+.content ul > .task > p > input {
+  margin-left: -1.5em;
+}
+
+.content .task input:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* The tick is there even when it is not drawn: the box is aligned by its content, and
+   would otherwise shift when ticked. */
+.content .task input::before {
+  content: "";
+  width: 0.62em;
+  height: 0.62em;
+  clip-path: polygon(14% 44%, 0 60%, 40% 96%, 100% 20%, 84% 6%, 38% 66%);
+}
+
+.content .task input:checked::before {
+  background: var(--on-accent);
+}
+
+.content .task input:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.content .task input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A read-only document's checkboxes only show. */
+.content .task input:disabled {
+  opacity: 0.6;
+  border-color: var(--muted);
+  box-shadow: none;
+  cursor: default;
+}
+
 /* Print only the reading surface: the top bar, the tab groups and the pin and
    star toggles are navigation, not content. */
 @media print {
