@@ -40,13 +40,11 @@ defmodule Claudeview.Store do
 
   @impl true
   def handle_cast({:put, tab, html, mtime}, state) do
-    broadcast(state.subs)
-    {:noreply, put_in(state.tabs[tab], %{html: html, mtime: mtime})}
+    {:noreply, update_tabs(state, Map.put(state.tabs, tab, %{html: html, mtime: mtime}))}
   end
 
   def handle_cast({:drop, tab}, state) do
-    broadcast(state.subs)
-    {:noreply, update_in(state.tabs, &Map.delete(&1, tab))}
+    {:noreply, update_tabs(state, Map.delete(state.tabs, tab))}
   end
 
   def handle_cast({:subscribe, pid}, state) do
@@ -62,5 +60,11 @@ defmodule Claudeview.Store do
     {:noreply, update_in(state.subs, &MapSet.delete(&1, pid))}
   end
 
-  defp broadcast(subs), do: Enum.each(subs, &send(&1, :changed))
+  # Every signal makes each viewer fetch everything again, so no change, no signal.
+  defp update_tabs(%{tabs: tabs} = state, tabs), do: state
+
+  defp update_tabs(state, tabs) do
+    Enum.each(state.subs, &send(&1, :changed))
+    %{state | tabs: tabs}
+  end
 end

@@ -1,5 +1,5 @@
 defmodule Claudeview.StoreTest do
-  @moduledoc "Exercises what the Store keeps when a document is rewritten."
+  @moduledoc "Exercises what the Store keeps, and when it tells its subscribers."
 
   use ExUnit.Case, async: false
 
@@ -13,5 +13,41 @@ defmodule Claudeview.StoreTest do
     Store.put("store~main~summary", "SECOND", 101)
 
     assert Store.snapshot()["store~main~summary"] == %{html: "SECOND", mtime: 101}
+  end
+
+  test "only a real change is announced, once" do
+    subscribe_when_quiet()
+
+    assert signals_from(fn -> Store.put("store~main~news", "NEWS", 100) end) == 1
+    assert signals_from(fn -> Store.drop("store~main~news") end) == 1
+    assert signals_from(fn -> Store.drop("store~main~news") end) == 0
+  end
+
+  # Files removed by earlier tests may still be on their way out of the Store.
+  defp subscribe_when_quiet do
+    Store.subscribe()
+    await_quiet()
+  end
+
+  defp await_quiet do
+    receive do
+      :changed -> await_quiet()
+    after
+      200 -> :ok
+    end
+  end
+
+  defp signals_from(change) do
+    change.()
+    Store.snapshot()
+    count_signals(0)
+  end
+
+  defp count_signals(count) do
+    receive do
+      :changed -> count_signals(count + 1)
+    after
+      0 -> count
+    end
   end
 end
