@@ -27,9 +27,9 @@ file write → Watcher (poll) → Render (cmark-gfm + chroma) → Store (HTML pe
 | `config.ex` | Every setting, read from env vars. |
 | `watch_dir.ex` | What a watched directory is: the `WATCH_DIR` specs, its documents, the newest one, and the file behind a tab or image name. |
 | `watcher.ex` | Polls the watched directories by `{mtime, size}`; renders changed files into the Store. Polling (not inotify) is deliberate — it works over NFS. |
-| `render.ex` | Markdown → HTML via the `cmark-gfm` CLI, then transforms each fenced block: `mermaid`/`dot`/`svg` → inline SVG (via `mmdr`/`dot`), other known languages → `chroma` highlighting, else verbatim. Relative `<img>` links are routed through `/media`. Every transform is best-effort — a failure falls back to the verbatim block. |
+| `render.ex` | Markdown → HTML via the `cmark-gfm` CLI, then transforms each fenced block: `mermaid`/`dot`/`svg` → inline SVG (via `mmdr`/`dot`), other known languages → `chroma` highlighting, else verbatim. Relative `<img>` links are routed through `/media`, with the file's mtime so a replaced image is fetched again. Every transform is best-effort — a failure falls back to the verbatim block. |
 | `store.ex` | GenServer: rendered HTML `%{html, mtime}` per tab + SSE subscribers. |
-| `gc.ex` | Deletes the documents "Clear old" names. |
+| `gc.ex` | Deletes the documents "Clear old" names, with the images named after them. |
 | `router.ex` | HTTP: viewer + assets, `GET /content` (JSON snapshot, sets focus = newest), `GET /events` (SSE), `GET /media/<name>` (author images), `GET /download/<name>` (raw Markdown), `POST /push?tab=`, `POST /clear-old` (prune stale docs). Bad input gets a 4xx, a cross-site POST a 403, and every response a `Content-Security-Policy`. |
 
 **Client** — Elm, single file `web/src/Main.elm` (`Browser.element`). It never

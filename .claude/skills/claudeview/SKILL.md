@@ -74,3 +74,18 @@ verbatim source, never a broken image — safe to lean on.
 - ` ```svg ` — SVG you authored, passed through.
 - `![alt](name.png)` — a relative image is served from the watched directory via
   `/media`; drop the file beside the `.md`.
+
+**A document that refers to a screenshot shows it.** Nothing collects images for you,
+so put them there yourself:
+
+1. Copy the image to `~/.claudeview/`, named after the document it belongs to:
+   `<session>~<doc>~<what>.png`, such as `zombiesnack~main~review~settings-panel.png`.
+   Keep the file's own extension (`.png`, `.jpg`, `.webp`, …).
+   "Clear old" removes such an image together with its document.
+2. Then write the document, with
+   `![The settings panel](zombiesnack~main~review~settings-panel.png)`. In this order
+   an updated image shows at once, because it is the document's change that is noticed.
+
+- Include the images the reader needs, not every screenshot you took to check your work.
+- Your closing message is copied as text only. When it needs an image, write a `summary`
+  that contains it; never write "the screenshot above".

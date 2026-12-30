@@ -200,8 +200,8 @@ Markdown into the watched directory and it accumulates. **"Clear old"** in the
 header is the housekeeping for that — but be clear on what it does:
 
 > It **permanently deletes** the underlying `.md` files from the watched
-> directory. This is a real removal, not just hiding tabs — the tab and its file
-> both go, and there is no undo.
+> directory, and the [images](#diagrams-and-images) named after them. This is a real
+> removal, not just hiding tabs — the tab and its file both go, and there is no undo.
 
 That is safe *because* those files are throwaway: the durable version of the work
 lives in your repo, the plan file, or the Claude Code transcript. But if a document
@@ -289,6 +289,16 @@ browser-side JavaScript.
   (relative links are rewritten there automatically). Absolute `http(s)://` and
   `data:` URIs are left untouched — note a remote URL is fetched fresh on every
   render, so a local file is the private, offline-friendly choice.
+
+  Name an image after its document, `<session>~<doc>~<what>.png` (or `.jpg`,
+  `.webp`, … — whatever the file is): names then never collide between branches or
+  repos, and "Clear old" removes the image together with the document. Put the image
+  in place before you write the document. A replaced image shows once its document
+  has been written again.
+
+  Images are not collected automatically: Claude decides which screenshots belong in
+  a document. The `reply` copy of a closing message is text only. Delivery over
+  `CLAUDEVIEW_URL` carries Markdown only, so there an image has to be a `data:` URI.
 
 ## Remote / home lab
 
