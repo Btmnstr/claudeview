@@ -46,6 +46,17 @@ port sseStatus : (Bool -> msg) -> Sub msg
 port setTheme : String -> Cmd msg
 
 
+{-| Remember the starred documents in this browser, so they outlive the page.
+-}
+port saveStars : List String -> Cmd msg
+
+
+{-| Raised when another window of this browser saved its stars. Adopting them keeps
+the windows from overwriting each other's.
+-}
+port starsChanged : (List String -> msg) -> Sub msg
+
+
 {-| Raised when a refresh brought genuinely new or updated documents, so the page
 can mark the browser tab if it is currently hidden. Distinct from the in-page dot:
 this is about the whole window being in the background, so it ignores focus and pin.
@@ -94,12 +105,19 @@ type alias Model =
     }
 
 
-{-| The flag is the theme JS resolved before first paint ("light" or "dark").
+{-| What the page knows before Elm starts: the theme JS resolved before first paint
+("light" or "dark") and the documents starred on earlier visits.
+-}
+type alias Flags =
+    { theme : String, starred : List String }
+
+
+{-| The starting state, with the saved theme and stars in place.
 Nothing is fetched here: the server pings as soon as the event stream connects.
 -}
-init : String -> ( Model, Cmd Msg )
-init theme =
-    ( { tabs = [], focus = Nothing, watching = [], connected = False, theme = theme, openGroup = Nothing, now = 0, pin = FollowScroll, atTop = True, alerts = Set.empty, starred = Set.empty, pendingClear = False, loaded = False }
+init : Flags -> ( Model, Cmd Msg )
+init { theme, starred } =
+    ( { tabs = [], focus = Nothing, watching = [], connected = False, theme = theme, openGroup = Nothing, now = 0, pin = FollowScroll, atTop = True, alerts = Set.empty, starred = Set.fromList starred, pendingClear = False, loaded = False }
     , Task.perform Tick Time.now
     )
 
@@ -140,6 +158,7 @@ type Msg
     | ToggleTheme
     | TogglePin
     | ToggleStar String
+    | StarsChanged (List String)
     | ArmClear
     | ConfirmClear
     | CancelClear
@@ -228,8 +247,18 @@ update msg model =
 
         ToggleStar name ->
             -- A manual, sticky mark on a single document; unlike the pin it never
-            -- moves on its own. Toggles membership in the starred set.
-            ( { model | starred = toggleMember name model.starred }, Cmd.none )
+            -- moves on its own. Toggles membership in the starred set. A star whose
+            -- document is missing is kept: the directory may only be unmounted, and
+            -- the document would come back unprotected from "Clear old".
+            let
+                starred =
+                    toggleMember name model.starred
+            in
+            ( { model | starred = starred }, saveStars (Set.toList starred) )
+
+        StarsChanged names ->
+            -- Stars decide what is stale, so this disarms a pending "Clear old".
+            ( { model | starred = Set.fromList names, pendingClear = False }, Cmd.none )
 
         ArmClear ->
             -- First click: arm the confirmation, but only when there is something
@@ -864,11 +893,12 @@ subscriptions _ =
         [ sseMessage Ping
         , sseStatus Status
         , scrollState Scrolled
+        , starsChanged StarsChanged
         , Time.every 60000 Tick
         ]
 
 
-main : Program String Model Msg
+main : Program Flags Model Msg
 main =
     Browser.element
         { init = init

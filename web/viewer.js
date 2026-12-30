@@ -51,14 +51,43 @@ customElements.define("raw-html", class extends HTMLElement {
   }
 });
 
-// Hand the resolved theme to Elm as a flag; Elm owns the toggle button and
-// asks us back (via the setTheme port) to apply and remember a new choice.
-var theme = document.documentElement.getAttribute("data-theme");
-var app = Elm.Main.init({ node: document.getElementById("app"), flags: theme });
+// The documents starred in this browser. Elm refuses to start on a flag of the
+// wrong shape, so a damaged value has to read as no stars, not as a blank page.
+var STARRED = "claudeview-starred";
+var savedStars = function () {
+  try {
+    var names = JSON.parse(localStorage.getItem(STARRED));
+    return names.filter(function (name) { return typeof name === "string"; });
+  } catch (_) {
+    return [];
+  }
+};
+
+// Hand the resolved theme and the stars to Elm as flags; Elm owns both from here
+// and asks us back (via setTheme and saveStars) to remember a new choice.
+var app = Elm.Main.init({
+  node: document.getElementById("app"),
+  flags: {
+    theme: document.documentElement.getAttribute("data-theme"),
+    starred: savedStars()
+  }
+});
 
 app.ports.setTheme.subscribe(function (t) {
   document.documentElement.setAttribute("data-theme", t);
   localStorage.setItem("claudeview-theme", t);
+});
+
+app.ports.saveStars.subscribe(function (names) {
+  localStorage.setItem(STARRED, JSON.stringify(names));
+});
+
+// Raised only in the *other* windows of this browser; a null key means all of
+// localStorage was cleared.
+window.addEventListener("storage", function (event) {
+  if (event.key === STARRED || event.key === null) {
+    app.ports.starsChanged.send(savedStars());
+  }
 });
 
 // EventSource reconnects on its own, so a server restart self-heals.

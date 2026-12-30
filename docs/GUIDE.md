@@ -181,8 +181,8 @@ The **⭐** just below the pin marks the current document as a *reference*. A
 starred document carries a ★ in its group's dropdown, so a plan, design doc or
 research note you keep coming back to stays easy to pick out among the churnier
 `reply` output around it. The mark is purely manual — unlike the pin it never
-moves on its own — and it lives for the life of the viewer page (a reload starts
-fresh). Its second job is protection: **"Clear old" never deletes a starred
+moves on its own — and your browser remembers it across reloads and restarts.
+Another browser or machine does not see it. Its second job is protection: **"Clear old" never deletes a starred
 document** (see below).
 
 ### Downloading a document
@@ -216,9 +216,8 @@ What it keeps:
 - **Plan files are never touched.** They belong to Claude Code, and the container
   mounts their directory read-only.
 
-Since a starred document's protection is only as good as the viewer's *current*
-star state (stars reset on reload), re-star what matters before a big clear. The
-button takes **two clicks** — it arms into a red **Delete N** beside a yellow
+Stars are kept per browser, so a clear made from another browser or machine does
+not know about yours: star what matters in the one you clear from. The button takes **two clicks** — it arms into a red **Delete N** beside a yellow
 **Cancel**, so a one-way delete never fires on a stray click — and it hides
 entirely when there is nothing old enough to remove.
 
