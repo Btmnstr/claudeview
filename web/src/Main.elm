@@ -157,7 +157,10 @@ update msg model =
         GotContent (Ok content) ->
             let
                 updated =
-                    if isPinned model || not (hasFreshContent model content) then
+                    if focusIsGone model content then
+                        adoptFocus { model | pin = FollowScroll, atTop = True } content
+
+                    else if isPinned model || not (hasFreshContent model content) then
                         holdInPlace model content
 
                     else
@@ -258,8 +261,8 @@ holdInPlace model content =
     { model | tabs = content.tabs, watching = content.watching, alerts = markAlerts model content }
 
 
-{-| A refresh with new content while unpinned: adopt the server's focus (newest-modified)
-and clear that group's dot.
+{-| A refresh with new content while unpinned, or one without the document on
+screen: adopt the server's focus (newest-modified) and clear that group's dot.
 -}
 adoptFocus : Model -> Content -> Model
 adoptFocus model content =
@@ -269,6 +272,14 @@ adoptFocus model content =
         , watching = content.watching
         , alerts = clearAlert content.focus model.alerts
     }
+
+
+{-| Is there nothing left to hold on to — the document on screen was deleted, or
+none was chosen yet?
+-}
+focusIsGone : Model -> Content -> Bool
+focusIsGone model content =
+    not (List.any (\t -> Just t.name == model.focus) content.tabs)
 
 
 {-| The tabs in `new` that changed since `prev` — genuinely new, or the same name
