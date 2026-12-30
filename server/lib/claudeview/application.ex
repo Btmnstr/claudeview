@@ -4,6 +4,11 @@ defmodule Claudeview.Application do
   use Application
   require Logger
 
+  # How long a stopping web server waits for open requests. Every connected viewer
+  # holds an SSE stream that never ends on its own, so the default of 15 s would
+  # always be spent in full, delaying both a recovery and a container stop.
+  @shutdown_ms 1_000
+
   @impl true
   def start(_type, _args) do
     alias Claudeview.Config
@@ -18,10 +23,18 @@ defmodule Claudeview.Application do
          join_window_s: Config.join_window_s(), join_pattern: Config.join_pattern()}
       ] ++
         watchers(watch_dir, poll_ms) ++
-        [{Bandit, plug: Claudeview.Router, port: port}]
+        [
+          {Bandit,
+           plug: Claudeview.Router,
+           port: port,
+           thousand_island_options: [shutdown_timeout: @shutdown_ms]}
+        ]
 
     Logger.info("ClaudeView on :#{port}, watching #{watch_dir} every #{poll_ms}ms")
-    Supervisor.start_link(children, strategy: :one_for_one, name: Claudeview.Supervisor)
+
+    # The children depend on the ones before them. A restarted Store is empty and
+    # has no subscribers, so the watchers must rescan and the viewers reconnect.
+    Supervisor.start_link(children, strategy: :rest_for_one, name: Claudeview.Supervisor)
   end
 
   # One watcher per `WATCH_DIR` spec (colon-separated, each `DIR` or `DIR=TAB`).
