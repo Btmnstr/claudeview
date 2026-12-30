@@ -60,8 +60,8 @@ it mirrors a plan *before* you approve it, so you read it on the big screen whil
 deciding. `PostToolUse` would fire only after approval — too late to help.
 
 What the `Stop` hook chooses to mirror — and what it deliberately skips — is
-covered under [Limitations](#limitations); `CLAUDEVIEW_MIN_CHARS` and
-`CLAUDEVIEW_SETTLE` tune it (see [Hook environment](#hook-environment)).
+covered under [Limitations](#limitations); `CLAUDEVIEW_MIN_CHARS` tunes it (see
+[Hook environment](#hook-environment)).
 
 ### Watch plan-mode findings live
 
@@ -327,7 +327,6 @@ Set on the machine running Claude Code:
 | `CLAUDEVIEW_URL` | *(unset)* | If set, the hook `POST`s to `<url>/push` instead of writing a file (remote / home-lab). |
 | `CLAUDEVIEW_MIN_CHARS` | `200` | Floor for `last-message`; shorter final blocks are skipped. |
 | `CLAUDEVIEW_SID_CHARS` | `4` | Length of the session-id used as the branch stand-in for **non-git** sessions (`<topic>~<sid>`), so same-directory sessions stay apart; `0` drops it. Git sessions key on the branch and ignore it. |
-| `CLAUDEVIEW_SETTLE` | `0.5` | Seconds `last-message` waits before reading the transcript, to let the turn's final block flush. `0` disables. |
 | `CLAUDEVIEW_LOG` | `~/.claudeview/.push.log` | Breadcrumb log each invocation's outcome is appended to. |
 
 ### Launcher environment
@@ -417,15 +416,11 @@ undone by `git config --unset core.hooksPath`). `pre-commit` runs the fast half
 
 ## Limitations
 
-- **`last-message` skips short turns** by design: a turn whose last text block is
-  under `CLAUDEVIEW_MIN_CHARS` (or which emits no prose at all) produces no tab,
-  so trivial acknowledgements never clobber the last long answer you were reading.
-- **`last-message` mirrors the turn's *last* text block.** A turn almost always
-  *ends* with a tool call, so the hook takes the last **text** block rather than
-  the last message — faithful to what ended on screen, but that can be a short
-  procedural lead-in ("let me update the plan…") rather than the substantial
-  summary above it. `CLAUDEVIEW_SETTLE` eases the related flush race; writing the
-  file yourself avoids both.
+- **`last-message` skips short turns** by design: a turn whose closing message
+  is under `CLAUDEVIEW_MIN_CHARS` (or which has none) produces no tab, so trivial acknowledgements never clobber the last long answer you were reading.
+- **`last-message` mirrors only the closing message.** What Claude wrote earlier in
+  the turn, between tool calls, is left out. A long answer followed by more work and
+  a brief wrap-up is therefore best written to a file by Claude itself.
 - **Rendering treats content as trusted** (local files / your own Claude
   sessions). Raw HTML in the Markdown is left out by `cmark-gfm`, but the content of
   an authored `svg` block goes into the page unchanged. The page's

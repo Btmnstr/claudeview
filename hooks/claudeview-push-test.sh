@@ -54,6 +54,11 @@ plan_payload() {
     '{cwd: $cwd, session_id: "abcd-1234", tool_input: {plan: $plan}}'
 }
 
+reply_payload() {
+  jq -n --arg cwd "$root/notes" --arg reply "$1" \
+    '{cwd: $cwd, session_id: "abcd-1234", last_assistant_message: $reply}'
+}
+
 mkdir "$root/notes"
 
 scenario 'a plan is written'
@@ -66,6 +71,24 @@ scenario 'an empty plan is skipped'
 push plan "$(plan_payload '')"
 expect_file_count 0
 expect_log 'skip'
+
+long_reply="$(printf 'A sentence of the reply.\n%.0s' {1..10})"
+
+scenario 'a long reply is written'
+push last-message "$(reply_payload "$long_reply")"
+expect_document 'notes~abcd~summary' "$long_reply"
+expect_file_count 1
+expect_log 'written'
+
+scenario 'a short reply is skipped'
+push last-message "$(reply_payload 'Done.')"
+expect_file_count 0
+expect_log 'skip: below-min'
+
+scenario 'a payload without a reply is skipped'
+push last-message '{"session_id": "abcd-1234"}'
+expect_file_count 0
+expect_log 'skip: empty'
 
 scenario 'a payload that is not JSON'
 push plan 'not json'

@@ -116,9 +116,8 @@ two absolute paths to point at your checkout. It wires:
 - **`PreToolUse` / `ExitPlanMode`** → `claudeview-push plan` — mirrors a plan the
   moment Claude presents it, **before** you approve, so you review it on the big
   screen while deciding.
-- **`Stop`** → `claudeview-push last-message` — mirrors the last block of prose
-  Claude leaves on screen at the end of a turn (research, reviews, analysis —
-  anything long). Trivial tails like "Done." are skipped.
+- **`Stop`** → `claudeview-push last-message` — mirrors the message Claude
+  closes a turn with (research, reviews, analysis — anything long). Trivial tails like "Done." are skipped.
 
 Hooks are read at session start, so open a **new** Claude Code session for them to
 take effect. The hook writes to `~/.claudeview` by default, needs no configuration,
@@ -138,9 +137,8 @@ Add a line like this to your project `CLAUDE.md` (or global `~/.claude/CLAUDE.md
 > `<doc>` so an update replaces that tab instead of spawning a new one.
 
 Claude then curates the viewer with the ordinary `Write` tool — no MCP. This is
-the **most reliable** path: unlike the `Stop` hook it does not depend on session
-lifecycle or transcript timing, so it behaves the same in foreground, background
-and away sessions.
+the path for anything worth keeping: Claude picks the content and the name, whereas
+the `Stop` hook copies whatever message happened to close the turn.
 
 `claudeview-session` (in `bin/`) shares one identity library with the hook
 (`hooks/claudeview-lib.sh`), so a manual write and the hook's own `plan`/`summary`
