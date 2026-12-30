@@ -28,10 +28,11 @@ defmodule Claudeview.Router do
   end
 
   # Images an author dropped beside their .md, referenced as ![alt](name.png).
-  # Served from the watch dir; safe_name/1 collapses to a basename, so a request
-  # can never escape it (flat layout — images live directly in the watch dir).
   get "/media/:name" do
-    send_static(conn, Path.join(Claudeview.Config.watch_dir(), safe_name(name)))
+    case WatchDir.find_file(name) do
+      nil -> not_found(conn)
+      path -> send_static(conn, path)
+    end
   end
 
   # Hand back a document's raw Markdown as a download. The tab name resolves to a
@@ -39,17 +40,14 @@ defmodule Claudeview.Router do
   # `download` attribute names the saved file, and the headers make a direct hit
   # save rather than render too.
   get "/download/:name" do
-    case WatchDir.find_document(safe_name(name)) do
+    case WatchDir.find_document(name) do
       nil ->
         not_found(conn)
 
       path ->
         conn
         |> put_resp_content_type("text/markdown")
-        |> put_resp_header(
-          "content-disposition",
-          ~s(attachment; filename="#{safe_name(name)}.md")
-        )
+        |> put_resp_header("content-disposition", attachment(name <> ".md"))
         |> send_file(200, path)
     end
   end
@@ -130,6 +128,13 @@ defmodule Claudeview.Router do
 
   defp not_found(conn), do: send_resp(conn, 404, "not found\n")
 
+  # `filename*` carries the exact name (RFC 6266); the plain `filename` is the
+  # ASCII stand-in for clients that do not know it.
+  defp attachment(filename) do
+    exact = URI.encode(filename, &URI.char_unreserved?/1)
+    ~s(attachment; filename="#{safe_name(filename)}"; filename*=UTF-8''#{exact})
+  end
+
   # Tolerant JSON body decode: a malformed or empty body clears nothing rather
   # than crashing the request.
   defp decode_body(body) do
@@ -143,14 +148,13 @@ defmodule Claudeview.Router do
   # directory to its newest `keep` files — together leaving the watch tree
   # mirroring what the UI still shows. Returns the number of files removed. The
   # watcher's next poll would drop the vanished tabs on its own; the explicit
-  # `Store.drop/1` makes them disappear from the viewer at once. `Claudeview.Gc`
-  # does the disk work; name sanitization stays here where `safe_name/1` lives.
+  # `Store.drop/1` makes them disappear from the viewer at once.
   defp clear_old(names, keep) do
     specs = WatchDir.specs()
     per_file = for {dir, nil} <- specs, do: dir
     collapsed = for {dir, tab} <- specs, tab != nil, do: dir
 
-    removed = Claudeview.Gc.remove(Enum.map(names, &safe_name/1), per_file)
+    removed = Claudeview.Gc.remove(names, per_file)
     Enum.each(removed, &Claudeview.Store.drop/1)
     length(removed) + Claudeview.Gc.sweep(collapsed, keep)
   end
@@ -174,6 +178,9 @@ defmodule Claudeview.Router do
     Map.get(@content_types, ext, "application/octet-stream")
   end
 
+  # The file name for a pushed tab. Only names being created pass through here;
+  # an existing file is looked up by the name it has.
+  #
   # `~` is kept: it is the reserved session/doc delimiter in tab names, and the
   # local and HTTP push paths must agree on it or a remote push would be mangled.
   @spec safe_name(String.t()) :: String.t()

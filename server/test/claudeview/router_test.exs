@@ -21,6 +21,10 @@ defmodule Claudeview.RouterTest do
     %{content: content, plans: plans, secret: Path.join(tmp, "secret.md")}
   end
 
+  @odd_names ["my notes", "issue #1", "why?", "på svenska", ~s(a "quoted" name)]
+
+  defp encode(name), do: URI.encode(name, &URI.char_unreserved?/1)
+
   defp watch(spec) do
     previous = System.fetch_env!("WATCH_DIR")
     System.put_env("WATCH_DIR", spec)
@@ -59,7 +63,7 @@ defmodule Claudeview.RouterTest do
     assert conn.resp_body == "# Hi"
 
     assert Plug.Conn.get_resp_header(conn, "content-disposition") ==
-             [~s(attachment; filename="a~b~doc.md")]
+             [~s(attachment; filename="a~b~doc.md"; filename*=UTF-8''a~b~doc.md)]
   end
 
   test "GET /download of a collapsed tab returns its newest file", %{plans: plans} do
@@ -77,14 +81,31 @@ defmodule Claudeview.RouterTest do
     assert request(:get, "/download/..%2Fsecret").status == 404
   end
 
-  test "GET /media serves an image, but nothing outside the directory", %{content: content} do
-    watch(content)
-    File.write!(Path.join(content, "pic.png"), "png")
-    conn = request(:get, "/media/pic.png")
+  test "GET /download finds a document whatever characters its name has", %{content: content} do
+    for name <- @odd_names do
+      File.write!(Path.join(content, name <> ".md"), name)
+      conn = request(:get, "/download/" <> encode(name))
 
-    assert conn.status == 200
+      assert {conn.status, conn.resp_body} == {200, name}
+      assert [disposition] = Plug.Conn.get_resp_header(conn, "content-disposition")
+      assert disposition =~ "filename*=UTF-8''" <> encode(name <> ".md")
+    end
+  end
+
+  test "GET /media serves an image from any watched directory", %{content: content, plans: plans} do
+    File.write!(Path.join(content, "my pic.png"), "content")
+    File.write!(Path.join(plans, "plan.png"), "plans")
+    conn = request(:get, "/media/my%20pic.png")
+
+    assert {conn.status, conn.resp_body} == {200, "content"}
     assert ["image/png" <> _] = Plug.Conn.get_resp_header(conn, "content-type")
-    assert request(:get, "/media/..%2Fsecret.md").status == 404
+    assert request(:get, "/media/plan.png").resp_body == "plans"
+  end
+
+  test "GET /media answers 404 for unknown names and escapes" do
+    for name <- ["missing.png", "..%2Fsecret.md", "..", "%2Fetc%2Fpasswd", "a%00b"] do
+      assert request(:get, "/media/" <> name).status == 404
+    end
   end
 
   test "POST /push writes the document to the first directory", %{content: content} do
@@ -107,6 +128,21 @@ defmodule Claudeview.RouterTest do
     assert conn.resp_body == "removed 1\n"
     assert File.ls!(content) == ["kept.md"]
     assert File.exists?(secret)
+  end
+
+  test "POST /clear-old finds a document whatever characters its name has", %{content: content} do
+    for name <- @odd_names, do: File.write!(Path.join(content, name <> ".md"), name)
+    conn = request(:post, "/clear-old", Jason.encode!(%{delete: @odd_names}))
+
+    assert conn.resp_body == "removed #{length(@odd_names)}\n"
+    assert File.ls!(content) == []
+  end
+
+  test "POST /clear-old never deletes from a collapsed directory", %{plans: plans} do
+    File.write!(Path.join(plans, "plan.md"), "a plan")
+
+    assert request(:post, "/clear-old", ~s({"delete": ["plan"]})).resp_body == "removed 0\n"
+    assert File.ls!(plans) == ["plan.md"]
   end
 
   test "an unknown route answers 404" do

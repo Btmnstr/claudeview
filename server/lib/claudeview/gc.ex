@@ -9,18 +9,19 @@ defmodule Claudeview.Gc do
   which documents are starred); this only carries out the removal.
   """
 
+  alias Claudeview.WatchDir
+
   @doc """
   Delete `<dir>/<name>.md` for each name, from whichever of `dirs` holds it, and
-  return the names actually removed (a name with no matching file is skipped). The
-  caller is expected to have sanitized each name against path traversal.
+  return the names actually removed (a name with no matching file is skipped).
   """
   @spec remove([String.t()], [Path.t()]) :: [String.t()]
   def remove(names, dirs), do: Enum.filter(names, &remove_one(&1, dirs))
 
   defp remove_one(name, dirs) do
-    case Enum.find(dirs, fn dir -> File.exists?(Path.join(dir, name <> ".md")) end) do
+    case Enum.find_value(dirs, &WatchDir.file_in(&1, name <> ".md")) do
       nil -> false
-      dir -> File.rm(Path.join(dir, name <> ".md")) == :ok
+      path -> File.rm(path) == :ok
     end
   end
 
@@ -38,7 +39,7 @@ defmodule Claudeview.Gc do
 
   defp stale_in(dir, keep) do
     dir
-    |> Claudeview.WatchDir.documents()
+    |> WatchDir.documents()
     |> Enum.sort_by(fn {_path, {mtime, _size}} -> mtime end, :desc)
     |> Enum.drop(keep)
     |> Enum.map(fn {path, _stamp} -> path end)

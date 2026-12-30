@@ -97,15 +97,26 @@ defmodule Claudeview.WatchDir do
     end)
   end
 
+  @doc "The first file called `name` in any watched directory, or nil."
+  @spec find_file(String.t()) :: Path.t() | nil
+  def find_file(name) do
+    Enum.find_value(specs(), fn {dir, _tab} -> file_in(dir, name) end)
+  end
+
+  @doc """
+  The file called `name` directly in `dir`, or nil. Names come from requests, so
+  anything but a plain file name is refused: it could lead out of the directory.
+  """
+  @spec file_in(Path.t(), String.t()) :: Path.t() | nil
+  def file_in(dir, name) do
+    path = Path.join(dir, name)
+    if Path.basename(name) == name and File.regular?(path), do: path
+  end
+
   defp newest_path(dir) do
     case newest(dir) do
       nil -> nil
       {path, _stamp} -> path
     end
-  end
-
-  defp file_in(dir, name) do
-    path = Path.join(dir, name)
-    if File.regular?(path), do: path
   end
 end
