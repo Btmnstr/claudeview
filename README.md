@@ -132,16 +132,17 @@ Add a line like this to your project `CLAUDE.md` (or global `~/.claude/CLAUDE.md
 > To display something on the ClaudeView viewer, write it to
 > `~/.claudeview/$(claudeview-session)~<doc>.md`. `claudeview-session` prints this
 > session's `<repo>~<branch>` key, so the document groups with the repo's plan
-> and summary under one `repo` tab (the branch shows in the doc label). `<doc>`
-> names the kind of document — `review`, `research`, `notes`. Reuse a stable
-> `<doc>` so an update replaces that tab instead of spawning a new one.
+> under one `repo` tab (the branch shows in the doc label). `<doc>` names the kind
+> of document — `review`, `research`, `summary`. Reuse a stable `<doc>` so an
+> update replaces that tab instead of spawning a new one. Never use `plan` or
+> `reply`: the hooks write those and would overwrite yours.
 
 Claude then curates the viewer with the ordinary `Write` tool — no MCP. This is
 the path for anything worth keeping: Claude picks the content and the name, whereas
 the `Stop` hook copies whatever message happened to close the turn.
 
 `claudeview-session` (in `bin/`) shares one identity library with the hook
-(`hooks/claudeview-lib.sh`), so a manual write and the hook's own `plan`/`summary`
+(`hooks/claudeview-lib.sh`), so a manual write and the hook's own `plan`/`reply`
 tabs can never drift into different groups. Symlink it onto your `PATH` once:
 
 ```sh

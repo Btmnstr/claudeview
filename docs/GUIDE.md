@@ -82,7 +82,7 @@ Because each session's plan file has a random name, the directory is collapsed t
 one stable tab, shown as **`plan (live)`** — the plan being worked on right now, in
 any session, not a project of its own. On ExitPlanMode the `plan` hook files an
 attributed `repo~branch~plan` into that session's own group, so the finished plan
-sits beside the session's summary; for a moment both show the same content. `plan`
+sits beside the session's other documents; for a moment both show the same content. `plan`
 doesn't match `JOIN_PATTERN`, so a rewrite cleanly *replaces* rather than appends.
 
 ### Start the viewer on login
@@ -177,7 +177,7 @@ clears the dot.
 The **⭐** just below the pin marks the current document as a *reference*. A
 starred document carries a ★ in its group's dropdown, so a plan, design doc or
 research note you keep coming back to stays easy to pick out among the churnier
-`summary` output around it. The mark is purely manual — unlike the pin it never
+`reply` output around it. The mark is purely manual — unlike the pin it never
 moves on its own — and it lives for the life of the viewer page (a reload starts
 fresh). Its second job is protection: **"Clear old" never deletes a starred
 document** (see below).
@@ -229,7 +229,7 @@ so same-directory sessions stay apart.
 The viewer folds those into **one split-button per repo**, keyed on the first
 `~`-segment and matched case-insensitively (`SimNavLog` and `simnavlog` are one
 group). The button jumps to that repo's newest document and the caret reaches the
-rest — so a repo's `plan`, `summary` and manual docs sit together across *all* its
+rest — so a repo's `plan`, `reply` and manual docs sit together across *all* its
 branches, rather than fragmenting into a group per branch. The branch moves into
 the dropdown labels, shown only when a repo has more than one branch in play.
 
@@ -237,6 +237,10 @@ The `~` delimiter is reserved: git forbids it in branch names, and each componen
 is sanitized, so a repo or branch containing hyphens never mis-splits. A name with
 no `~` at all falls back to the older rule — the segment before the first `-` — so
 tabs written before the `~` grammar still group.
+
+Two document names are the hooks' own: `plan` and `reply` (the closing message of
+the latest turn). They are overwritten without asking, so give anything written on
+purpose another name.
 
 Manual `Write`s reuse the exact key via `bin/claudeview-session`; outside a git
 repo it prints just the directory name, so supply your own `<intention>~<doc>` in

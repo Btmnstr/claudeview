@@ -76,9 +76,16 @@ long_reply="$(printf 'A sentence of the reply.\n%.0s' {1..10})"
 
 scenario 'a long reply is written'
 push last-message "$(reply_payload "$long_reply")"
-expect_document 'notes~abcd~summary' "$long_reply"
+expect_document 'notes~abcd~reply' "$long_reply"
 expect_file_count 1
 expect_log 'written'
+
+scenario 'a summary Claude wrote is left alone'
+mkdir "$root/viewer"
+echo 'Written by Claude' >"$root/viewer/notes~abcd~summary.md"
+push last-message "$(reply_payload "$long_reply")"
+expect_document 'notes~abcd~summary' 'Written by Claude'
+expect_document 'notes~abcd~reply' "$long_reply"
 
 scenario 'a short reply is skipped'
 push last-message "$(reply_payload 'Done.')"

@@ -9,7 +9,7 @@
 # Tabs are named <session>~<doc>, where <session> is <repo>~<branch> (from git,
 # so a bare-repo + worktree layout reports the repo, not the branch-named worktree
 # dir) or <topic>~<sid> outside a repo. The viewer groups by <repo> — the first
-# "~" segment — so a repo's plan and summary sit together across its branches, and
+# "~" segment — so a repo's plan and reply sit together across its branches, and
 # the branch shows in the document label. The "~" delimiter is reserved: git
 # forbids it in branch names and cv_clean strips it from every component.
 #
@@ -88,7 +88,8 @@ case "$mode" in
     ;;
 
   last-message)
-    tab="${session}~summary"
+    # A name of its own, so the copy never replaces a document Claude wrote.
+    tab="${session}~reply"
     # Claude's closing text, without what it said between tool calls. The payload
     # carries it because the transcript may not have been flushed yet.
     md="$(printf '%s' "$payload" | jq -r '.last_assistant_message // empty')"

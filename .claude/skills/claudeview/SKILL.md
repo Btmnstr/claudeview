@@ -20,18 +20,20 @@ claudeview-session                                 # -> zombiesnack~main
 ```
 
 `claudeview-session` prints `<repo>~<branch>` — the same key the hook uses, so your
-document joins that repo's `plan` and `summary` instead of forming a stray group.
-`<doc>` names the kind: `review`, `research`, `notes`, `analysis`.
+document joins that repo's `plan` and `reply` instead of forming a stray group.
+`<doc>` names the kind: `review`, `research`, `notes`, `summary`.
 
 - **Always build the prefix from the helper.** A hand-typed name is what strands a
   tab: with no `~` in it the viewer falls back to the legacy rule and groups on the
   segment before the first *hyphen*, so `my-app-main-review` lands under `my`
   rather than `my-app`.
+- **Never use `plan` or `reply` as `<doc>`.** The hooks write those (`reply` is a copy
+  of each turn's closing message) and would overwrite yours.
 - **`~` is the only structural delimiter.** Don't put `~` inside a component; use
   `-`/`_` freely (`repo~main~research-tabs` groups under `repo`, doc
   `research-tabs`).
 - **Reuse a stable `<doc>`** so an update *replaces* that tab instead of spawning a
-  new one. `~summary` is the one exception — it appends within a short window.
+  new one.
 - **Outside a git repo** the helper prints just the directory name; supply your own
   `<intention>~<doc>` (e.g. `refactor-auth~notes`) so the work still groups.
 

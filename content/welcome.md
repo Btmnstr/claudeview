@@ -29,8 +29,8 @@ Add this line to `CLAUDE.md` so Claude can open a tab on purpose:
 
 > To display something on the ClaudeView viewer, write it to
 > `~/.claudeview/$(claudeview-session)~<doc>.md`, where `<doc>` names the kind of
-> document (`review`, `research`, `notes`). Reuse a stable `<doc>` so an update
-> replaces that tab.
+> document (`review`, `research`, `summary`). Reuse a stable `<doc>` so an update
+> replaces that tab. Never use `plan` or `reply`: the hooks write those.
 
 Then delete this file (`rm ~/.claudeview/welcome.md`); it only reappears if the
 directory is emptied again.
@@ -40,7 +40,7 @@ directory is emptied again.
 | Source | Tab |
 |--------|-----|
 | `PreToolUse` / `ExitPlanMode` hook | `plan` (appears *before* you approve) |
-| `Stop` hook | the turn's last message |
+| `Stop` hook | `reply` (the turn's closing message) |
 | Your `Write` to `<name>.md` | `<name>` |
 | `POST /push?tab=<name>` | `<name>` (remote / home-lab) |
 
