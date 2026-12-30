@@ -1,5 +1,5 @@
 defmodule Claudeview.GcTest do
-  @moduledoc "Exercises the file removal behind \"Clear old\"."
+  @moduledoc "Exercises the file removal behind `POST /delete`."
 
   use ExUnit.Case, async: true
 

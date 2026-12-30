@@ -400,7 +400,7 @@ Set on the viewer machine, for `bin/claudeview-open`:
 | `GET` | `/download/<name>` | The tab's raw Markdown, as a file download (`Content-Disposition: attachment`). |
 | `POST` | `/push?tab=<name>` | Write the request body to `<name>.md` in the first directory of `WATCH_DIR`; characters outside `A-Z a-z 0-9 _ . ~ -` become `_`. |
 | `POST` | `/tick` | Set one checkbox in a document's file — see [Ticking off a task list](#ticking-off-a-task-list). Body `{"document": name, "task": task, "checked": bool}`, with `task` from the checkbox's `data-task`. 403 when the file is read-only, 404 when there is none, 409 when it has changed. |
-| `POST` | `/clear-old` | Prune (delete) stale documents — see [Clearing old documents](#clearing-old-documents). Body `{"delete": [names]}`: the viewer sends the exact stale list. |
+| `POST` | `/delete` | Delete documents and their images — see [Clearing old documents](#clearing-old-documents). Body `{"delete": [names]}`: the viewer sends the exact list. |
 
 A malformed `POST` is answered with 400, a body over 8 MB with 413, and one made by
 another site's page with 403.

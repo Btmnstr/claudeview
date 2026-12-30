@@ -4,9 +4,8 @@ defmodule Claudeview.Router do
   content snapshot, the SSE stream and the push endpoint.
 
   Most routes (`/`, `/assets`, `/media`, `/download`, `/content`, `/push`,
-  `/tick`, `/clear-old`) build one response and return. `/events` is the exception: it
-  opens a chunked response and then
-  *stays* in a receive loop (`sse_loop/1` ↔ `send_chunk/2`), forwarding a chunk
+  `/tick`, `/delete`) build one response and return. `/events` is the exception: it
+  opens a chunked response and then *stays* in a receive loop (`sse_loop/1` ↔ `send_chunk/2`), forwarding a chunk
   whenever the Store signals `:changed` — and a keep-alive comment otherwise — for
   the life of the connection. `/content` reports the newest-modified tab as the
   focus; the viewer honours or overrides it per its pin state.
@@ -114,12 +113,12 @@ defmodule Claudeview.Router do
     end
   end
 
-  # "Clear old": the viewer, which alone knows the grouping and which documents are
-  # starred, sends the exact list of stale tabs. Body: {"delete": [names]}.
-  post "/clear-old" do
+  # Delete documents. The viewer, which alone knows the grouping and which documents
+  # are starred, sends the exact list. Body: {"delete": [names]}.
+  post "/delete" do
     with {:ok, body, conn} <- read_whole_body(conn),
          {:ok, names} <- names_to_delete(conn, body) do
-      send_resp(conn, 200, "removed #{clear_old(names)}\n")
+      send_resp(conn, 200, "removed #{delete_documents(names)}\n")
     else
       {:refuse, conn, status, reason} -> send_resp(conn, status, reason)
     end
@@ -266,7 +265,7 @@ defmodule Claudeview.Router do
   # are touched: a collapsed one belongs to somebody else, and its tab hides all but
   # the newest file. The watcher would drop the tabs on its next poll; doing it here
   # makes them disappear from the viewer at once.
-  defp clear_old(names) do
+  defp delete_documents(names) do
     plain_dirs = for {dir, nil} <- WatchDir.specs(), do: dir
     removed = Claudeview.Gc.remove(names, plain_dirs)
     Enum.each(removed, &Store.drop/1)

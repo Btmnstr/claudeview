@@ -119,10 +119,10 @@ defmodule Claudeview.RouterTest do
     assert File.read!(Path.join(content, "secret.md")) == "overwritten"
   end
 
-  test "POST /clear-old removes exactly the named documents", %{content: content, secret: secret} do
+  test "POST /delete removes exactly the named documents", %{content: content, secret: secret} do
     for name <- ["stale", "kept"], do: File.write!(Path.join(content, name <> ".md"), name)
     body = Jason.encode!(%{delete: ["stale", "missing", "../secret"]})
-    conn = request(:post, "/clear-old", body)
+    conn = request(:post, "/delete", body)
 
     assert conn.status == 200
     assert conn.resp_body == "removed 1\n"
@@ -130,18 +130,18 @@ defmodule Claudeview.RouterTest do
     assert File.exists?(secret)
   end
 
-  test "POST /clear-old finds a document whatever characters its name has", %{content: content} do
+  test "POST /delete finds a document whatever characters its name has", %{content: content} do
     for name <- @odd_names, do: File.write!(Path.join(content, name <> ".md"), name)
-    conn = request(:post, "/clear-old", Jason.encode!(%{delete: @odd_names}))
+    conn = request(:post, "/delete", Jason.encode!(%{delete: @odd_names}))
 
     assert conn.resp_body == "removed #{length(@odd_names)}\n"
     assert File.ls!(content) == []
   end
 
-  test "POST /clear-old never deletes from a collapsed directory", %{plans: plans} do
+  test "POST /delete never deletes from a collapsed directory", %{plans: plans} do
     File.write!(Path.join(plans, "plan.md"), "a plan")
 
-    assert request(:post, "/clear-old", ~s({"delete": ["plan"]})).resp_body == "removed 0\n"
+    assert request(:post, "/delete", ~s({"delete": ["plan"]})).resp_body == "removed 0\n"
     assert File.ls!(plans) == ["plan.md"]
   end
 
@@ -158,11 +158,11 @@ defmodule Claudeview.RouterTest do
     assert File.ls!(content) == ["push.md"]
   end
 
-  test "POST /clear-old refuses a malformed request", %{content: content} do
+  test "POST /delete refuses a malformed request", %{content: content} do
     File.write!(Path.join(content, "x.md"), "x")
 
     for body <- ["", "not json", "[]", "{}", ~s({"delete": "x"}), ~s({"delete": ["x", 1]})] do
-      assert {body, request(:post, "/clear-old", body).status} == {body, 400}
+      assert {body, request(:post, "/delete", body).status} == {body, 400}
     end
 
     assert File.ls!(content) == ["x.md"]
@@ -217,7 +217,7 @@ defmodule Claudeview.RouterTest do
     huge = String.duplicate("x", 9_000_000)
 
     assert request(:post, "/push?tab=huge", huge).status == 413
-    assert request(:post, "/clear-old", huge).status == 413
+    assert request(:post, "/delete", huge).status == 413
     assert File.ls!(content) == []
   end
 
@@ -232,7 +232,7 @@ defmodule Claudeview.RouterTest do
   test "a POST is refused when another site's page makes it", %{content: content} do
     for origin <- ["https://evil.example", "http://localhost:3000", "http://localhost", "null"] do
       assert {origin, post_from(origin, "/push?tab=x", "x").status} == {origin, 403}
-      assert {origin, post_from(origin, "/clear-old", "{}").status} == {origin, 403}
+      assert {origin, post_from(origin, "/delete", "{}").status} == {origin, 403}
     end
 
     assert File.ls!(content) == []

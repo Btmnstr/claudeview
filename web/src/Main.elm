@@ -269,7 +269,7 @@ update msg model =
         ConfirmClear ->
             -- Second click: send the stale list for deletion and disarm. The server
             -- removes the files and pings every viewer.
-            ( { model | pendingClear = False }, clearOld (currentStale model) )
+            ( { model | pendingClear = False }, deleteDocs (currentStale model) )
 
         CancelClear ->
             -- The visible way out of the armed state, beside the confirm half.
@@ -387,13 +387,13 @@ fetchContent =
     Http.get { url = "/content", expect = Http.expectJson GotContent decoder }
 
 
-{-| Ask the server to delete the given stale documents. The response carries nothing
-we need — the ping that follows shows the result.
+{-| Ask the server to delete the given documents. The response carries nothing we
+need — the ping that follows shows the result.
 -}
-clearOld : List String -> Cmd Msg
-clearOld names =
+deleteDocs : List String -> Cmd Msg
+deleteDocs names =
     Http.post
-        { url = "/clear-old"
+        { url = "/delete"
         , body =
             Http.jsonBody
                 (E.object [ ( "delete", E.list E.string names ) ])

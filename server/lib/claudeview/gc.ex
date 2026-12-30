@@ -1,13 +1,13 @@
 defmodule Claudeview.Gc do
   @moduledoc """
-  The filesystem side of "Clear old": delete the named documents and their images.
+  The filesystem side of `POST /delete`: remove the named documents and their images.
 
   An image belongs to the document it is named after: `<document>~<what>.png`.
 
   This is pure disk work — no Store, no HTTP — so the caller wires the
   in-memory drop and the response while this stays trivial to test against a temp
-  directory. The viewer decides *what* is stale (it alone knows the grouping and
-  which documents are starred); this only carries out the removal.
+  directory. The viewer decides *what* goes (it alone knows the grouping and which
+  documents are starred); this only carries out the removal.
   """
 
   require Logger
@@ -19,8 +19,8 @@ defmodule Claudeview.Gc do
 
   @doc """
   Delete `<dir>/<name>.md` for each name, from whichever of `dirs` holds it, along
-  with its images, and return the names actually removed. A name with no matching file is skipped; a file
-  that cannot be deleted is logged.
+  with its images, and return the names actually removed. A name with no matching
+  file is skipped; a file that cannot be deleted is logged.
   """
   @spec remove([String.t()], [Path.t()]) :: [String.t()]
   def remove(names, dirs), do: Enum.filter(names, &remove_one(&1, dirs))
