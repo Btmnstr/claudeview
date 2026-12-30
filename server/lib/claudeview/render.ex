@@ -19,6 +19,8 @@ defmodule Claudeview.Render do
       never to a broken image.
   """
 
+  alias Claudeview.WatchDir
+
   @extensions ~w(table strikethrough autolink tasklist)
 
   # Markdown info-string → chroma lexer. Only these are highlighted; anything
@@ -67,7 +69,29 @@ defmodule Claudeview.Render do
     _ -> "<pre>cmark-gfm is not installed on the server.</pre>"
   end
 
-  defp route_images(html), do: Regex.replace(@img_src, html, "\\1/media/\\2\\3")
+  defp route_images(html) do
+    Regex.replace(@img_src, html, fn _whole, before, src, quote ->
+      before <> "/media/" <> src <> version(src) <> quote
+    end)
+  end
+
+  # A browser that has shown an image does not ask for it again while the page is
+  # open, so a replaced file needs an address of its own.
+  defp version(src) do
+    with path when is_binary(path) <- WatchDir.find_file(decode(src)),
+         {:ok, %File.Stat{mtime: mtime}} <- File.stat(path, time: :posix) do
+      "?v=#{mtime}"
+    else
+      _ -> ""
+    end
+  end
+
+  # A stray "%" in a link is not an encoding; take such a name as it is written.
+  defp decode(src) do
+    URI.decode(src)
+  rescue
+    ArgumentError -> src
+  end
 
   # Replace each fenced block with its rendered form, or keep it verbatim when no
   # renderer matches or a renderer returns nil (a failure is never load-bearing).

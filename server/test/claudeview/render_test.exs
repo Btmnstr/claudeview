@@ -25,6 +25,23 @@ defmodule Claudeview.RenderTest do
     end
   end
 
+  test "an image's address changes when its file does", %{tmp_dir: dir} do
+    image = Path.join(Claudeview.WatchDir.push_dir(), "render test~shot.png")
+    File.write!(image, "")
+    on_exit(fn -> File.rm!(image) end)
+
+    for mtime <- [100, 200] do
+      File.touch!(image, mtime)
+
+      assert render("![x](<render test~shot.png>)", dir) =~
+               ~s(src="/media/render%20test~shot.png?v=#{mtime}")
+    end
+  end
+
+  test "an image name with a stray percent sign is left as written", %{tmp_dir: dir} do
+    assert render("![x](100%.png)", dir) =~ ~s(src="/media/100%.png")
+  end
+
   test "a known language is highlighted", %{tmp_dir: dir} do
     assert render("```elixir\ndef hi, do: :ok\n```\n", dir) =~ ~r/<span class="\w+">def/
   end
