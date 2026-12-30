@@ -51,6 +51,10 @@ defmodule Claudeview.Render do
   # points at a file the author dropped beside the .md; route it through /media.
   @img_src ~r/(<img[^>]+\bsrc=")(?!https?:|data:|\/)([^"]+)(")/i
 
+  # In a loose list, one with blank lines in it, the item's text is a paragraph and
+  # `cmark-gfm` puts the checkbox before it, on a line of its own.
+  @stranded_checkbox ~r|(<input type="checkbox"[^>]*>)\s*<p>|
+
   @doc """
   Render the Markdown file at `path` to an HTML string: GFM to HTML via
   `cmark-gfm`, then each fenced block transformed (diagram → SVG, known language →
@@ -62,12 +66,14 @@ defmodule Claudeview.Render do
     args = Enum.flat_map(@extensions, &["-e", &1]) ++ [path]
 
     case System.cmd("cmark-gfm", args) do
-      {html, 0} -> html |> route_images() |> render_blocks()
+      {html, 0} -> html |> join_checkboxes() |> route_images() |> render_blocks()
       {err, _} -> "<pre>cmark-gfm failed:\n#{err}</pre>"
     end
   rescue
     _ -> "<pre>cmark-gfm is not installed on the server.</pre>"
   end
+
+  defp join_checkboxes(html), do: Regex.replace(@stranded_checkbox, html, "<p>\\1 ")
 
   defp route_images(html) do
     Regex.replace(@img_src, html, fn _whole, before, src, quote ->

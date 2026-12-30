@@ -64,4 +64,16 @@ defmodule Claudeview.RenderTest do
     assert render("```dot\nnot a graph {\n```\n", dir) =~
              ~s(<pre><code class="language-dot">not a graph {\n</code></pre>)
   end
+
+  test "a checkbox shares a line with its text", %{tmp_dir: dir} do
+    tight = render("- [ ] one\n- [x] two\n", dir)
+    assert tight =~ ~r|<li><input type="checkbox"[^>]*> one</li>|
+    assert tight =~ ~r|<li><input type="checkbox"[^>]*> two</li>|
+
+    for marker <- ["-", "1."] do
+      loose = render("#{marker} [ ] one\n\n#{marker} [x] two\n\n   more\n", dir)
+      assert loose =~ ~r|<li><p><input type="checkbox"[^>]*> one</p>|
+      assert loose =~ ~r|<li><p><input type="checkbox"[^>]*> two</p>\n<p>more</p>|
+    end
+  end
 end
