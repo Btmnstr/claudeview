@@ -5,11 +5,17 @@ defmodule Claudeview.Store do
   A tab is `%{html: String.t(), mtime: integer()}` keyed by name. Any change
   broadcasts `:changed` to every subscribed process, which is all the viewer
   needs to know it should re-fetch `/content`.
+
+  The viewer takes a newer `mtime` for new content: it may switch to the document or
+  mark it. Ticking a checkbox is not that, so a tab whose ticks alone changed keeps
+  its `mtime`, although the file has a later one.
   """
 
   use GenServer
 
-  @typedoc "A rendered tab: its HTML and the mtime of the file it came from."
+  alias Claudeview.TaskList
+
+  @typedoc "A rendered tab: its HTML and the file's mtime when that was last news."
   @type tab :: %{html: String.t(), mtime: integer()}
 
   # Public API
@@ -40,7 +46,8 @@ defmodule Claudeview.Store do
 
   @impl true
   def handle_cast({:put, tab, html, mtime}, state) do
-    {:noreply, update_tabs(state, Map.put(state.tabs, tab, %{html: html, mtime: mtime}))}
+    new = %{html: html, mtime: news_mtime(state.tabs[tab], html, mtime)}
+    {:noreply, update_tabs(state, Map.put(state.tabs, tab, new))}
   end
 
   def handle_cast({:drop, tab}, state) do
@@ -58,6 +65,12 @@ defmodule Claudeview.Store do
   @impl true
   def handle_info({:DOWN, _ref, :process, pid, _reason}, state) do
     {:noreply, update_in(state.subs, &MapSet.delete(&1, pid))}
+  end
+
+  defp news_mtime(nil, _html, mtime), do: mtime
+
+  defp news_mtime(shown, html, mtime) do
+    if TaskList.same_but_for_ticks?(shown.html, html), do: shown.mtime, else: mtime
   end
 
   # Every signal makes each viewer fetch everything again, so no change, no signal.

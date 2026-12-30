@@ -15,6 +15,18 @@ defmodule Claudeview.StoreTest do
     assert Store.snapshot()["store~main~summary"] == %{html: "SECOND", mtime: 101}
   end
 
+  test "a document keeps its time when only its ticks change" do
+    open = ~s(<li><input type="checkbox"> step</li>)
+    ticked = ~s(<li><input type="checkbox" checked=""> step</li>)
+
+    Store.put("store~main~tasks", open, 100)
+    Store.put("store~main~tasks", ticked, 200)
+    assert Store.snapshot()["store~main~tasks"] == %{html: ticked, mtime: 100}
+
+    Store.put("store~main~tasks", ticked <> "<p>more</p>", 300)
+    assert Store.snapshot()["store~main~tasks"].mtime == 300
+  end
+
   test "only a real change is announced, once" do
     subscribe_when_quiet()
 
