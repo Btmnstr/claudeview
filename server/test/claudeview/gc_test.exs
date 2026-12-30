@@ -40,6 +40,38 @@ defmodule Claudeview.GcTest do
     assert names(b) == []
   end
 
+  test "remove/2 takes the images a document owns and nothing else", %{tmp_dir: tmp} do
+    write(tmp, "proj~main", 100)
+    write(tmp, "proj~main~review", 100)
+    owned = ["proj~main~review~panel.png", "proj~main~review~MAP.JPG"]
+
+    others = [
+      "proj~main~panel.png.bak",
+      "proj~main~review~data.csv",
+      "proj~main~review-2~panel.png",
+      "proj~main~reviews~panel.png",
+      "proj~main~review~old~panel.png",
+      "panel.png"
+    ]
+
+    for name <- owned ++ others, do: File.write!(Path.join(tmp, name), "")
+
+    assert Gc.remove(["proj~main~review"], [tmp]) == ["proj~main~review"]
+    assert Enum.sort(File.ls!(tmp)) == Enum.sort(["proj~main.md" | others])
+
+    assert Gc.remove(["proj~main"], [tmp]) == ["proj~main"]
+    assert Enum.sort(File.ls!(tmp)) == Enum.sort(others)
+  end
+
+  test "remove/2 keeps the images of a document it cannot delete", %{tmp_dir: tmp} do
+    # A directory in the document's place: not a document, so nothing is removed.
+    File.mkdir!(Path.join(tmp, "proj~main~review.md"))
+    File.write!(Path.join(tmp, "proj~main~review~panel.png"), "")
+
+    assert Gc.remove(["proj~main~review"], [tmp]) == []
+    assert File.exists?(Path.join(tmp, "proj~main~review~panel.png"))
+  end
+
   test "remove/2 logs a file it cannot delete", %{tmp_dir: tmp} do
     write(tmp, "proj~main~stuck", 100)
     File.chmod!(tmp, 0o500)
