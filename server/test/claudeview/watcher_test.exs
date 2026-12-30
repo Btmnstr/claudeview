@@ -66,6 +66,18 @@ defmodule Claudeview.WatcherTest do
     assert poll(watcher)[tab].html =~ "rather longer"
   end
 
+  test "a file that cannot be read is ignored in both modes", %{tmp_dir: dir} do
+    write(dir, "watch~readable~doc", "hello")
+    File.ln_s!(Path.join(dir, "gone"), Path.join(dir, "watch~dangling~doc.md"))
+    start_supervised!({Watcher, watch_dir: dir, poll_ms: 60_000}, id: :per_file)
+    start_supervised!({Watcher, watch_dir: dir, tab: "watch-dangling", poll_ms: 60_000}, id: :one)
+
+    tabs = Store.snapshot()
+    assert Map.has_key?(tabs, "watch~readable~doc")
+    refute Map.has_key?(tabs, "watch~dangling~doc")
+    assert tabs["watch-dangling"].html =~ "hello"
+  end
+
   test "a collapsed directory shows only its newest file", %{tmp_dir: dir} do
     tab = "watch-collapsed"
     write(dir, "old", "old plan", 1000)

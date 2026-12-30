@@ -72,10 +72,7 @@ defmodule Claudeview.Watcher do
 
   # Mirror every `*.md` as its own tab; drop tabs whose file has vanished.
   defp sync_per_file(state) do
-    current =
-      for path <- Path.wildcard(Path.join(state.dir, "*.md")), into: %{} do
-        {path, stat(path)}
-      end
+    current = Map.new(stamped_files(state.dir))
 
     for {path, {mtime, _size} = stamp} <- current, Map.get(state.seen, path) != stamp do
       Claudeview.Store.put(tab_name(path), Claudeview.Render.to_html(path), mtime)
@@ -93,10 +90,8 @@ defmodule Claudeview.Watcher do
   # directory empties, the tab is dropped.
   defp sync_collapsed(state) do
     newest =
-      Path.join(state.dir, "*.md")
-      |> Path.wildcard()
-      |> Enum.map(fn path -> {path, stat(path)} end)
-      |> Enum.filter(fn {_path, {mtime, _size}} -> mtime end)
+      state.dir
+      |> stamped_files()
       |> Enum.max_by(fn {_path, {mtime, _size}} -> mtime end, fn -> nil end)
 
     case newest do
@@ -113,13 +108,18 @@ defmodule Claudeview.Watcher do
     end
   end
 
+  # Every `*.md` in `dir` with its `{mtime, size}` stamp. A file that cannot be
+  # read — a dangling symlink, or one deleted since the listing — is left out, so
+  # neither mode ever sees a file without a stamp.
+  #
   # `{mtime, size}` rather than bare mtime: POSIX mtime is seconds-resolution, so
   # a rewrite in the same second shares its mtime; the size closes that gap and
   # keeps a same-second edit from being skipped as unchanged.
-  defp stat(path) do
-    case File.stat(path, time: :posix) do
-      {:ok, %File.Stat{mtime: mtime, size: size}} -> {mtime, size}
-      {:error, _} -> {nil, nil}
+  @spec stamped_files(Path.t()) :: [{Path.t(), {integer(), non_neg_integer()}}]
+  defp stamped_files(dir) do
+    for path <- Path.wildcard(Path.join(dir, "*.md")),
+        {:ok, %File.Stat{mtime: mtime, size: size}} <- [File.stat(path, time: :posix)] do
+      {path, {mtime, size}}
     end
   end
 
