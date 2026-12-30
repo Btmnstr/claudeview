@@ -455,14 +455,6 @@ groupKey name =
     String.toLower (sessionPart name)
 
 
-{-| The human label for a group: just the repo. Branches live in the document
-labels now, so a group reads as the bare project name.
--}
-groupLabel : String -> String
-groupLabel name =
-    sessionPart name
-
-
 {-| The reserved group key whose tab shows the live plan-mode document.
 -}
 livePlanKey : String
@@ -511,7 +503,7 @@ toGroups tabs =
                         List.sortBy (\t -> negate t.mtime) members
 
                     label =
-                        sorted |> List.head |> Maybe.map (.name >> groupLabel) |> Maybe.withDefault key
+                        sorted |> List.head |> Maybe.map (.name >> sessionPart) |> Maybe.withDefault key
                 in
                 { key = key, label = label, tabs = sorted }
             )
