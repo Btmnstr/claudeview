@@ -28,11 +28,11 @@ defmodule Claudeview.Config do
   @spec watch_dir() :: String.t()
   def watch_dir, do: System.get_env("WATCH_DIR", @default_watch_dir)
 
-  @doc "Directory the viewer's `index.html`, `elm.js`, `theme.css` and fonts are served from."
+  @doc "Directory the viewer's page, scripts, stylesheet and fonts are served from."
   @spec web_dir() :: String.t()
   def web_dir, do: System.get_env("WEB_DIR", @default_web_dir)
 
-  @doc "Host-facing label for a plain watch dir, or nil (the container only sees `/content`)."
+  @doc "Host-facing label for the first plain watch dir, or nil (the container only sees `/content`)."
   @spec label() :: String.t() | nil
   def label, do: System.get_env("CLAUDEVIEW_LABEL")
 

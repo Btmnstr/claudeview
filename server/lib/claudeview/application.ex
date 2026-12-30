@@ -38,8 +38,7 @@ defmodule Claudeview.Application do
   end
 
   # One watcher per `WATCH_DIR` spec (colon-separated, each `DIR` or `DIR=TAB`).
-  # They share the module, so each child needs a distinct supervisor id; `Watcher`
-  # no longer registers a fixed process name, so several can run side by side.
+  # They share the module, so each child needs a supervisor id of its own.
   defp watchers(watch_dir, poll_ms) do
     watch_dir
     |> Claudeview.WatchDir.parse_specs()

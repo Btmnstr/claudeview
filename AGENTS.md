@@ -23,15 +23,19 @@ file write → Watcher (poll) → Render (cmark-gfm + chroma) → Store (HTML pe
 
 | Module | Role |
 |---|---|
-| `application.ex` | Supervises Store, Watcher, Bandit. All config is env vars, read here. |
-| `watcher.ex` | Polls `WATCH_DIR/*.md` by `{mtime, size}`; renders changed files into the Store. Polling (not inotify) is deliberate — it works over NFS. |
+| `application.ex` | Supervises Store, Watcher, Bandit; a crash restarts everything after it. |
+| `config.ex` | Every setting, read from env vars. |
+| `watch_dir.ex` | What a watched directory is: the `WATCH_DIR` specs, its documents, the newest one, and the file behind a tab or image name. |
+| `watcher.ex` | Polls the watched directories by `{mtime, size}`; renders changed files into the Store. Polling (not inotify) is deliberate — it works over NFS. |
 | `render.ex` | Markdown → HTML via the `cmark-gfm` CLI, then transforms each fenced block: `mermaid`/`dot`/`svg` → inline SVG (via `mmdr`/`dot`), other known languages → `chroma` highlighting, else verbatim. Relative `<img>` links are routed through `/media`. Every transform is best-effort — a failure falls back to the verbatim block. |
 | `store.ex` | GenServer: rendered HTML `%{html, mtime}` per tab + SSE subscribers. A rapid rewrite of a joinable tab (`~summary$`) within `JOIN_WINDOW_S` is joined below the old, not replaced. |
-| `router.ex` | HTTP: viewer + assets, `GET /content` (JSON snapshot, sets focus = newest), `GET /events` (SSE), `GET /media/<name>` (author images), `GET /download/<name>` (raw Markdown), `POST /push?tab=`, `POST /clear-old` (prune stale docs). |
+| `gc.ex` | Deletes the documents "Clear old" names. |
+| `router.ex` | HTTP: viewer + assets, `GET /content` (JSON snapshot, sets focus = newest), `GET /events` (SSE), `GET /media/<name>` (author images), `GET /download/<name>` (raw Markdown), `POST /push?tab=`, `POST /clear-old` (prune stale docs). Bad input gets a 4xx, a cross-site POST a 403, and every response a `Content-Security-Policy`. |
 
 **Client** — Elm, single file `web/src/Main.elm` (`Browser.element`). It never
 parses Markdown: the server ships rendered HTML strings, injected via a
-`raw-html` custom element (`web/index.html`). SSE is a bare doorbell; the payload
+`raw-html` custom element (`web/viewer.js`). Inline scripts are blocked by the
+policy, so browser code belongs in that file. SSE is a bare doorbell; the payload
 always arrives via `GET /content`. Styling in `web/theme.css` (light/dark).
 
 ## Toolchain — never install Elixir/Elm locally

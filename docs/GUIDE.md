@@ -308,13 +308,13 @@ Server environment variables:
 | `PORT` | `4790` | HTTP port the server listens on (inside the container). |
 | `CLAUDEVIEW_HOST_PORT` | `4790` | Host port `docker compose` publishes the viewer on. |
 | `CLAUDEVIEW_BIND` | `127.0.0.1` | Host address the port is published on. `0.0.0.0` lets other machines connect; see [Who can connect](#who-can-connect). |
-| `CLAUDEVIEW_USER` | `1000:1000` | `uid:gid` the container runs as. Must be able to write to `~/.claudeview`; set it to `$(id -u):$(id -g)`, for instance in an `.env` file beside `docker-compose.yml`. |
+| `CLAUDEVIEW_USER` | `1000:1000` | `uid:gid` the container runs as. Must be able to write to `~/.claudeview` and read `~/.claude/plans`; set it to `$(id -u):$(id -g)`, for instance in an `.env` file beside `docker-compose.yml`. |
 | `WATCH_DIR` | `content` | Directories the watcher polls, colon-separated. Each entry is `DIR` (one tab per file) or `DIR=TAB` (the directory collapsed to a single `TAB` tracking its newest file). `POST /push` writes to the first directory. Compose sets it to `/content:/plans=plan` — `~/.claudeview` plus a collapsed `plan` tab from `~/.claude/plans`. |
-| `CLAUDEVIEW_LABEL` | value of `WATCH_DIR` | Host-facing path shown in the viewer's header (the container only sees `/content`). |
+| `CLAUDEVIEW_LABEL` | value of `WATCH_DIR` | Host-facing path shown in the viewer's header for the first plain directory (the container only sees `/content`). |
 | `POLL_MS` | `1000` | Poll interval in milliseconds. |
 | `JOIN_WINDOW_S` | `120` | A joinable tab rewritten within this many seconds of its previous write is *joined* (new content appended below a rule) rather than replaced, so two quick writes don't clobber each other. |
 | `JOIN_PATTERN` | `~summary$` | Which tab names join: by default the auto-generated `~summary` tab, whose Stop-hook settle race can write twice. Plan, review and manual docs don't match, so they replace. |
-| `WEB_DIR` | `priv/web` | Where `index.html` / `elm.js` / `theme.css` / webfonts are served from. |
+| `WEB_DIR` | `priv/web` | Where `index.html` / `elm.js` / `theme.js` / `viewer.js` / `theme.css` / webfonts are served from. |
 | `CLAUDEVIEW_SEED` | *(unset locally; `/app/priv/welcome.md` in the image)* | A Markdown file copied into a per-file watch dir when it holds no `*.md` yet, so a fresh server greets you with the setup guide. Never overwrites existing content; reappears only if you empty the directory again. |
 
 ### Hook environment
@@ -348,10 +348,13 @@ Set on the viewer machine, for `bin/claudeview-open`:
 | `GET` | `/assets/<name>` | Static assets (`elm.js`, `theme.css`, webfonts). |
 | `GET` | `/events` | SSE stream; emits `data: changed` on any content change (and once on connect). |
 | `GET` | `/content` | JSON snapshot: `{tabs: [{name, html, mtime}], focus, watching: [dir, …]}`. |
-| `GET` | `/media/<name>` | An image file from `WATCH_DIR`, for Markdown `![alt](name.png)`. |
+| `GET` | `/media/<name>` | An image file from the first `WATCH_DIR` directory that holds it, for Markdown `![alt](name.png)`. |
 | `GET` | `/download/<name>` | The tab's raw Markdown, as a file download (`Content-Disposition: attachment`). |
-| `POST` | `/push?tab=<name>` | Write the request body to `<name>.md` in `WATCH_DIR`. |
+| `POST` | `/push?tab=<name>` | Write the request body to `<name>.md` in the first directory of `WATCH_DIR`; characters outside `A-Z a-z 0-9 _ . ~ -` become `_`. |
 | `POST` | `/clear-old` | Prune (delete) stale documents — see [Clearing old documents](#clearing-old-documents). Body `{"delete": [names]}`: the viewer sends the exact stale list. |
+
+A malformed `POST` is answered with 400, a body over 8 MB with 413, and one made by
+another site's page with 403.
 
 ## Development
 
@@ -360,7 +363,7 @@ Set on the viewer machine, for `bin/claudeview-open`:
 | Path | What it is |
 |---|---|
 | `server/` | Elixir app (Bandit + Plug + Jason). Watches `WATCH_DIR`, renders via `cmark-gfm` (GFM tables, task lists, …), highlights fenced code via `chroma`, renders `mermaid`/`dot`/`svg` blocks to inline SVG (`mmdr`/`graphviz`), serves SSE + the viewer. |
-| `web/` | Elm viewer (`Main.elm`) + `index.html` bootstrap + `theme.css` (light/dark palettes, syntax colours) + the bundled JetBrains Mono webfont (`*.woff2`, SIL OFL). |
+| `web/` | Elm viewer (`Main.elm`) + `index.html` with its scripts `theme.js` (light or dark, before first paint) and `viewer.js` (everything Elm needs from the browser) + `theme.css` (light/dark palettes, syntax colours) + the bundled JetBrains Mono webfont (`*.woff2`, SIL OFL). |
 | `hooks/claudeview-push` | Bash + jq + curl. Mirrors plans / final answers to the viewer. |
 | `hooks/claudeview-lib.sh` | Shared identity helpers (`repo~branch` session key), sourced by the hook and `claudeview-session`. |
 | `hooks/settings.snippet.json` | Hook wiring to merge into `~/.claude/settings.json`. |
@@ -400,6 +403,13 @@ docker compose run --rm --user $(id -u):$(id -g) -e HOME=/work/.tools/home tools
   sh -c 'cd server && mix deps.update --all'
 ```
 
+To run the Elixir tests alone while working on them:
+
+```sh
+docker compose run --rm --user $(id -u):$(id -g) -e HOME=/work/.tools/home tools \
+  sh -c 'cd server && mix test'
+```
+
 The git hooks are opt-in via `core.hooksPath` (set by `make install-hooks`,
 undone by `git config --unset core.hooksPath`). `pre-commit` runs the fast half
 (`make check-fast`: formatting + shell lint); `pre-push` runs the full
@@ -417,6 +427,7 @@ undone by `git config --unset core.hooksPath`). `pre-commit` runs the fast half
   summary above it. `CLAUDEVIEW_SETTLE` eases the related flush race; writing the
   file yourself avoids both.
 - **Rendering treats content as trusted** (local files / your own Claude
-  sessions): `cmark-gfm` output and `chroma`'s highlighted spans are injected
-  as-is. For untrusted input, enable `cmark-gfm`'s `tagfilter` extension in
-  `server/lib/claudeview/render.ex`.
+  sessions). Raw HTML in the Markdown is left out by `cmark-gfm`, but the content of
+  an authored `svg` block goes into the page unchanged. The page's
+  `Content-Security-Policy` keeps scripts in it from running; it can still change how
+  the page looks, or load images from elsewhere.
