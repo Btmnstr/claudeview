@@ -30,6 +30,7 @@ import Json.Encode as E
 import Set exposing (Set)
 import Task
 import Time
+import Url
 
 
 
@@ -849,7 +850,7 @@ downloadButton : String -> Html Msg
 downloadButton name =
     a
         [ class "download"
-        , href ("/download/" ++ name)
+        , href ("/download/" ++ Url.percentEncode name)
         , attribute "download" (name ++ ".md")
         , title "Download this document as Markdown"
         ]
