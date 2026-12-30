@@ -19,7 +19,7 @@ defmodule Claudeview.Render do
       never to a broken image.
   """
 
-  alias Claudeview.WatchDir
+  alias Claudeview.{TaskList, WatchDir}
 
   @extensions ~w(table strikethrough autolink tasklist)
 
@@ -58,16 +58,21 @@ defmodule Claudeview.Render do
   @doc """
   Render the Markdown file at `path` to an HTML string: GFM to HTML via
   `cmark-gfm`, then each fenced block transformed (diagram → SVG, known language →
-  highlighted, else verbatim) and relative image links routed through `/media`.
+  highlighted, else verbatim), relative image links routed through `/media` and
+  checkboxes matched to the file (see `Claudeview.TaskList`).
   A missing `cmark-gfm` or a non-zero exit yields an HTML error notice, never a raise.
   """
   @spec to_html(Path.t()) :: String.t()
   def to_html(path) do
-    args = Enum.flat_map(@extensions, &["-e", &1]) ++ [path]
+    args = ["--sourcepos"] ++ Enum.flat_map(@extensions, &["-e", &1]) ++ [path]
 
-    case System.cmd("cmark-gfm", args) do
-      {html, 0} -> html |> join_checkboxes() |> route_images() |> render_blocks()
-      {err, _} -> "<pre>cmark-gfm failed:\n#{err}</pre>"
+    # Read first: should the file change in between, the next poll renders it again.
+    with {:ok, source} <- File.read(path),
+         {html, 0} <- System.cmd("cmark-gfm", args) do
+      html |> TaskList.link(source) |> join_checkboxes() |> route_images() |> render_blocks()
+    else
+      {:error, reason} -> "<pre>Could not read the document: #{:file.format_error(reason)}</pre>"
+      {err, _status} -> "<pre>cmark-gfm failed:\n#{err}</pre>"
     end
   rescue
     _ -> "<pre>cmark-gfm is not installed on the server.</pre>"
