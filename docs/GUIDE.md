@@ -182,8 +182,8 @@ starred document carries a ★ in its group's dropdown, so a plan, design doc or
 research note you keep coming back to stays easy to pick out among the churnier
 `reply` output around it. The mark is purely manual — unlike the pin it never
 moves on its own — and your browser remembers it across reloads and restarts.
-Another browser or machine does not see it. Its second job is protection: **"Clear old" never deletes a starred
-document** (see below).
+Another browser or machine does not see it. Its second job is protection: **"Clear
+old" never deletes a starred document** (see below).
 
 ### Downloading a document
 
@@ -217,9 +217,10 @@ What it keeps:
   mounts their directory read-only.
 
 Stars are kept per browser, so a clear made from another browser or machine does
-not know about yours: star what matters in the one you clear from. The button takes **two clicks** — it arms into a red **Delete N** beside a yellow
-**Cancel**, so a one-way delete never fires on a stray click — and it hides
-entirely when there is nothing old enough to remove.
+not know about yours: star what matters in the one you clear from. The button takes
+**two clicks** — it arms into a red **Delete N** beside a yellow **Cancel**, so a
+one-way delete never fires on a stray click — and it hides entirely when there is
+nothing old enough to remove.
 
 ### Tabs and session grouping
 
