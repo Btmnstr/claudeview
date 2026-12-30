@@ -296,7 +296,7 @@ html, body {
   left: 0;
   z-index: 20;
   margin-top: 4px;
-  min-width: 240px;
+  min-width: 320px;
   max-width: 420px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -339,6 +339,37 @@ html, body {
   color: var(--muted);
   font-size: 0.85em;
   white-space: nowrap;
+}
+
+/* "Remove group", set apart below the list. The confirmation opens at the other end
+   of the row, so a double-click on the button cannot run on into the delete. */
+.tab-menu-removal {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 0.8em;
+  color: var(--muted);
+  white-space: nowrap;
+  border-top: 1px solid var(--border);
+}
+
+.tab-menu-removal .remove-group {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.tab-menu-removal .remove-group:hover {
+  color: #e5484d;
+}
+
+.tab-menu-removal .confirm {
+  margin-left: auto;
 }
 
 /* Invisible catch-all beneath an open menu: a click off the menu closes it. */
@@ -460,10 +491,14 @@ html, body {
   filter: none;
 }
 
-/* A starred document's mark in the dropdown, ahead of its label. */
-.tab-menu-item .doc .star-mark {
-  margin-right: 6px;
+/* The mark of starred documents in the dropdown: ahead of a label, and in the count
+   of those a removal keeps. */
+.tab-menu .star-mark {
   color: #e2b53e;
+}
+
+.tab-menu-item .star-mark {
+  margin-right: 6px;
 }
 
 .content {

@@ -93,6 +93,7 @@ type Pin
 -}
 type Removal
     = OldDocs
+    | WholeGroup String -- by group key
 
 
 type alias Model =
@@ -655,13 +656,23 @@ keepPerGroup =
     10
 
 
-{-| The documents a removal would delete, by name.
+{-| The documents a removal would delete, by name: never a starred one, nor the live
+plan, which belongs to Claude Code.
 -}
 doomedDocs : Model -> Removal -> List String
 doomedDocs model removal =
     case removal of
         OldDocs ->
             staleDocs keepPerGroup model.starred (toGroups model.tabs)
+
+        WholeGroup key ->
+            if key == livePlanKey then
+                []
+
+            else
+                model.tabs
+                    |> List.map .name
+                    |> List.filter (\name -> groupKey name == key && not (Set.member name model.starred))
 
 
 {-| The documents a cull removes: per group, keep every starred document and the
@@ -803,8 +814,8 @@ themeToggleLabel theme =
 
 
 {-| A group is a split-button: the label jumps to the newest document, the caret
-opens a dropdown of the rest. The caret and menu appear only when there is more
-than one document to choose between.
+opens a dropdown of them all. The caret and menu appear only when there is more than
+one document to choose between, or something to remove.
 -}
 groupView : Model -> Group -> Html Msg
 groupView model group =
@@ -812,8 +823,8 @@ groupView model group =
         isActive =
             Maybe.map groupKey model.focus == Just group.key
 
-        multi =
-            List.length group.tabs > 1
+        hasMenu =
+            List.length group.tabs > 1 || not (List.isEmpty (doomedDocs model (WholeGroup group.key)))
 
         live =
             group.key == livePlanKey
@@ -833,9 +844,8 @@ groupView model group =
             [ text label
             , viewIf (Set.member group.key model.alerts) (span [ class "dot" ] [])
             ]
-        , viewIf multi (caretButton group.key)
-        , viewIf (multi && model.openGroup == Just group.key)
-            (groupMenu model.now model.starred (groupSpansMultipleBranches group) group.tabs)
+        , viewIf hasMenu (caretButton group.key)
+        , viewIf (hasMenu && model.openGroup == Just group.key) (groupMenu model group)
         ]
 
 
@@ -846,12 +856,60 @@ caretButton key =
     button [ class "tab-caret", onClick (ToggleGroup key) ] [ text "▾" ]
 
 
-{-| The dropdown listing a group's documents newest-first.
+{-| The dropdown listing a group's documents newest-first, with the way to remove
+them all below.
 -}
-groupMenu : Int -> Set String -> Bool -> List Tab -> Html Msg
-groupMenu now starred showBranch tabs =
+groupMenu : Model -> Group -> Html Msg
+groupMenu model group =
+    let
+        showBranch =
+            groupSpansMultipleBranches group
+    in
     div [ class "tab-menu" ]
-        [ div [ class "tab-menu-list" ] (List.map (menuItem now starred showBranch) tabs) ]
+        [ div [ class "tab-menu-list" ]
+            (List.map (menuItem model.now model.starred showBranch) group.tabs)
+        , groupRemoval model group
+        ]
+
+
+{-| "Remove group" deletes every document of a group but the starred ones. Like
+"Clear old" it hides when nothing would go.
+-}
+groupRemoval : Model -> Group -> Html Msg
+groupRemoval model group =
+    let
+        removal =
+            WholeGroup group.key
+
+        doomed =
+            List.length (doomedDocs model removal)
+
+        kept =
+            List.length group.tabs - doomed
+    in
+    viewIf (doomed > 0)
+        (div [ class "tab-menu-removal" ]
+            (if model.armed == Just removal then
+                [ viewIf (kept > 0)
+                    (span [ class "kept" ]
+                        [ text (String.fromInt kept ++ " ")
+                        , span [ class "star-mark" ] [ text "★" ]
+                        , text " kept"
+                        ]
+                    )
+                , confirmButtons doomed
+                ]
+
+             else
+                [ button
+                    [ class "remove-group"
+                    , title "Delete this group's files (starred kept)."
+                    , onClick (ArmRemoval removal)
+                    ]
+                    [ text "Remove group" ]
+                ]
+            )
+        )
 
 
 {-| A dropdown entry: the document type, prefixed with its branch only when the
