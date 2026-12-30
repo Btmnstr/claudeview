@@ -89,6 +89,12 @@ type Pin
     | Unpinned
 
 
+{-| What a deletion covers. The first click only arms it; the second carries it out.
+-}
+type Removal
+    = OldDocs
+
+
 type alias Model =
     { tabs : List Tab
     , focus : Maybe String
@@ -101,7 +107,7 @@ type alias Model =
     , atTop : Bool -- the reading pane is scrolled to the top
     , alerts : Set String -- group keys that gained new content while pinned
     , starred : Set String -- tab names manually marked as reference documents
-    , pendingClear : Bool -- "Clear old" armed, awaiting the confirming second click
+    , armed : Maybe Removal -- the deletion awaiting its confirming second click, if any
     , loaded : Bool -- a first snapshot is in hand; gates the initial load from marking the tab
     }
 
@@ -118,7 +124,7 @@ Nothing is fetched here: the server pings as soon as the event stream connects.
 -}
 init : Flags -> ( Model, Cmd Msg )
 init { theme, starred } =
-    ( { tabs = [], focus = Nothing, watching = [], connected = False, theme = theme, openGroup = Nothing, now = 0, pin = FollowScroll, atTop = True, alerts = Set.empty, starred = Set.fromList starred, pendingClear = False, loaded = False }
+    ( { tabs = [], focus = Nothing, watching = [], connected = False, theme = theme, openGroup = Nothing, now = 0, pin = FollowScroll, atTop = True, alerts = Set.empty, starred = Set.fromList starred, armed = Nothing, loaded = False }
     , Task.perform Tick Time.now
     )
 
@@ -160,10 +166,10 @@ type Msg
     | TogglePin
     | ToggleStar String
     | StarsChanged (List String)
-    | ArmClear
-    | ConfirmClear
-    | CancelClear
-    | GotCleared (Result Http.Error ())
+    | ArmRemoval Removal
+    | ConfirmRemoval
+    | CancelRemoval
+    | GotRemoved (Result Http.Error ())
     | Scrolled Bool
 
 
@@ -190,11 +196,16 @@ update msg model =
             in
             -- Mark the browser tab on a real change, but never for the first
             -- snapshot — that is the page establishing its baseline, not news.
-            -- A content change may shift what counts as stale, so it disarms any
-            -- pending "Clear old" rather than let it fire against a stale count.
+            -- A content change may shift what would be deleted, so it disarms a
+            -- removal rather than let it take more than the count on its button.
             ( { updated
                 | loaded = True
-                , pendingClear = model.pendingClear && content.tabs == model.tabs
+                , armed =
+                    if content.tabs == model.tabs then
+                        model.armed
+
+                    else
+                        Nothing
               }
             , if model.loaded && hasFreshContent model content then
                 notifyUpdate ()
@@ -209,13 +220,13 @@ update msg model =
         Focus name ->
             -- Selecting a document starts unpinned-at-top, closes the menu, and
             -- clears this group's dot (the newest doc is the one it flagged).
-            ( { model | focus = Just name, openGroup = Nothing, pin = FollowScroll, atTop = True, alerts = clearAlert (Just name) model.alerts, pendingClear = False }, Cmd.none )
+            ( { model | focus = Just name, openGroup = Nothing, pin = FollowScroll, atTop = True, alerts = clearAlert (Just name) model.alerts, armed = Nothing }, Cmd.none )
 
         ToggleGroup key ->
-            ( { model | openGroup = toggleOpen key model.openGroup }, Cmd.none )
+            ( { model | openGroup = toggleOpen key model.openGroup, armed = Nothing }, Cmd.none )
 
         CloseMenu ->
-            ( { model | openGroup = Nothing }, Cmd.none )
+            ( { model | openGroup = Nothing, armed = Nothing }, Cmd.none )
 
         Tick posix ->
             ( { model | now = Time.posixToMillis posix // 1000 }, Cmd.none )
@@ -229,7 +240,7 @@ update msg model =
                     else
                         "dark"
             in
-            ( { model | theme = next, pendingClear = False }, setTheme next )
+            ( { model | theme = next, armed = Nothing }, setTheme next )
 
         TogglePin ->
             -- Take manual control of the *effective* state, so a click while
@@ -250,32 +261,32 @@ update msg model =
             -- A manual, sticky mark on a single document; unlike the pin it never
             -- moves on its own. Toggles membership in the starred set. A star whose
             -- document is missing is kept: the directory may only be unmounted, and
-            -- the document would come back unprotected from "Clear old".
+            -- the document would come back unprotected from a removal.
             let
                 starred =
                     toggleMember name model.starred
             in
-            ( { model | starred = starred }, saveStars (Set.toList starred) )
+            ( { model | starred = starred, armed = Nothing }, saveStars (Set.toList starred) )
 
         StarsChanged names ->
-            -- Stars decide what is stale, so this disarms a pending "Clear old".
-            ( { model | starred = Set.fromList names, pendingClear = False }, Cmd.none )
+            -- Stars decide what would be deleted, so a change to them disarms.
+            ( { model | starred = Set.fromList names, armed = Nothing }, Cmd.none )
 
-        ArmClear ->
-            -- First click: arm the confirmation, but only when there is something
-            -- to remove, so an idle click never leaves the button hanging armed.
-            ( { model | pendingClear = not (List.isEmpty (currentStale model)) }, Cmd.none )
+        ArmRemoval removal ->
+            ( { model | armed = Just removal }, Cmd.none )
 
-        ConfirmClear ->
-            -- Second click: send the stale list for deletion and disarm. The server
-            -- removes the files and pings every viewer.
-            ( { model | pendingClear = False }, deleteDocs (currentStale model) )
+        ConfirmRemoval ->
+            -- The server removes the files and pings every viewer.
+            ( { model | openGroup = Nothing, armed = Nothing }
+            , model.armed
+                |> Maybe.map (doomedDocs model >> deleteDocs)
+                |> Maybe.withDefault Cmd.none
+            )
 
-        CancelClear ->
-            -- The visible way out of the armed state, beside the confirm half.
-            ( { model | pendingClear = False }, Cmd.none )
+        CancelRemoval ->
+            ( { model | armed = Nothing }, Cmd.none )
 
-        GotCleared _ ->
+        GotRemoved _ ->
             -- Nothing to do: the server drops the deleted documents before it
             -- answers, and that raises a ping like any other change.
             ( model, Cmd.none )
@@ -397,7 +408,7 @@ deleteDocs names =
         , body =
             Http.jsonBody
                 (E.object [ ( "delete", E.list E.string names ) ])
-        , expect = Http.expectWhatever GotCleared
+        , expect = Http.expectWhatever GotRemoved
         }
 
 
@@ -634,7 +645,7 @@ tabNamed name tabs =
 
 
 
--- CLEARING
+-- REMOVING
 
 
 {-| How many documents a tab-group keeps when "Clear old" prunes it.
@@ -644,11 +655,13 @@ keepPerGroup =
     10
 
 
-{-| The stale documents in the current view — the ones "Clear old" would remove.
+{-| The documents a removal would delete, by name.
 -}
-currentStale : Model -> List String
-currentStale model =
-    staleDocs keepPerGroup model.starred (toGroups model.tabs)
+doomedDocs : Model -> Removal -> List String
+doomedDocs model removal =
+    case removal of
+        OldDocs ->
+            staleDocs keepPerGroup model.starred (toGroups model.tabs)
 
 
 {-| The documents a cull removes: per group, keep every starred document and the
@@ -725,33 +738,40 @@ header model =
         ]
 
 
-{-| "Clear old": a two-stage control so an irreversible delete needs a deliberate
-second click. Idle it prunes on the next click; armed it splits into a red confirm
-half and a yellow Cancel half, so the way out sits beside the trigger. It hides
-entirely when there is nothing to clear.
+{-| "Clear old" prunes every group at once. It hides entirely when there is nothing
+to clear.
 -}
 clearButton : Model -> Html Msg
 clearButton model =
-    case List.length (currentStale model) of
+    case List.length (doomedDocs model OldDocs) of
         0 ->
             text ""
 
         count ->
-            if model.pendingClear then
-                span [ class "clear-confirm" ]
-                    [ button [ class "clear-old armed", onClick ConfirmClear ]
-                        [ text ("Delete " ++ String.fromInt count) ]
-                    , button [ class "clear-cancel", onClick CancelClear ]
-                        [ text "Cancel" ]
-                    ]
+            if model.armed == Just OldDocs then
+                confirmButtons count
 
             else
                 button
                     [ class "clear-old"
                     , title "Prune each group to its newest documents (starred kept, files deleted)."
-                    , onClick ArmClear
+                    , onClick (ArmRemoval OldDocs)
                     ]
                     [ text "Clear old" ]
+
+
+{-| What an armed removal shows in place of its button, so an irreversible delete
+needs a deliberate second click: a red confirm half with the number of documents
+that will go, and a yellow Cancel half, the way out, right beside it.
+-}
+confirmButtons : Int -> Html Msg
+confirmButtons count =
+    span [ class "confirm" ]
+        [ button [ class "confirm-delete", onClick ConfirmRemoval ]
+            [ text ("Delete " ++ String.fromInt count) ]
+        , button [ class "confirm-cancel", onClick CancelRemoval ]
+            [ text "Cancel" ]
+        ]
 
 
 watchingLabel : List String -> String
