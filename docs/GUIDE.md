@@ -288,6 +288,7 @@ Server environment variables:
 |---|---|---|
 | `PORT` | `4790` | HTTP port the server listens on (inside the container). |
 | `CLAUDEVIEW_HOST_PORT` | `4790` | Host port `docker compose` publishes the viewer on. |
+| `CLAUDEVIEW_USER` | `1000:1000` | `uid:gid` the container runs as. Must be able to write to `~/.claudeview`; set it to `$(id -u):$(id -g)`, for instance in an `.env` file beside `docker-compose.yml`. |
 | `WATCH_DIR` | `content` | Directories the watcher polls, colon-separated. Each entry is `DIR` (one tab per file) or `DIR=TAB` (the directory collapsed to a single `TAB` tracking its newest file). `POST /push` writes to the first directory. Compose sets it to `/content:/plans=plan` — `~/.claudeview` plus a collapsed `plan` tab from `~/.claude/plans`. |
 | `CLAUDEVIEW_LABEL` | value of `WATCH_DIR` | Host-facing path shown in the viewer's header (the container only sees `/content`). |
 | `POLL_MS` | `1000` | Poll interval in milliseconds. |

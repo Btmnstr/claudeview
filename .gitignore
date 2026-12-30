@@ -12,6 +12,9 @@ web/elm.js
 # Local, machine-specific Claude Code permissions.
 .claude/settings.local.json
 
+# Your own compose settings (CLAUDEVIEW_USER, CLAUDEVIEW_BIND, …).
+.env
+
 # Downloaded code-quality tools (fetched by `make tools`).
 .tools/
 

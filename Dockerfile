@@ -65,7 +65,10 @@ RUN chroma --version && mmdr --version
 # Stage 4 — the server, serving the compiled assets.
 FROM runtime AS app
 WORKDIR /app
-ENV MIX_ENV=prod
+# Mix loads Hex even to start a finished build, so it is installed where the
+# ordinary user that compose runs the server as can read it.
+ENV MIX_ENV=prod \
+    MIX_HOME=/opt/mix
 RUN mix local.hex --force && mix local.rebar --force
 COPY server/mix.exs server/mix.lock ./
 COPY server/config ./config
@@ -84,7 +87,8 @@ ENV WEB_DIR=/app/priv/web \
     PORT=4790 \
     POLL_MS=1000
 EXPOSE 4790
-CMD ["mix", "run", "--no-halt"]
+# The build is complete, and the user running it may not write to it.
+CMD ["mix", "run", "--no-halt", "--no-compile", "--no-deps-check"]
 
 # Stage 5 — the code-quality toolchain. `make check` runs the checks inside this
 # image, so every machine uses the exact same pinned tool versions regardless of

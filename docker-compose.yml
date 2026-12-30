@@ -5,6 +5,9 @@ services:
     build:
       context: .
       target: app
+    # The owner of ~/.claudeview, so pushed files are yours and not root's. Compose
+    # cannot look up your id; set CLAUDEVIEW_USER when it is not 1000:1000.
+    user: "${CLAUDEVIEW_USER:-1000:1000}"
     ports:
       # Host port is overridable; 4790 avoids the common 3000/4000 collisions.
       - "${CLAUDEVIEW_HOST_PORT:-4790}:4790"

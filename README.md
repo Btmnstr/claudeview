@@ -66,12 +66,15 @@ On Windows, run Claude Code itself inside WSL2 — see
 git clone https://github.com/Btmnstr/claudeview.git ClaudeView
 cd ClaudeView
 mkdir -p ~/.claudeview                 # the watched dir; create it as you, not root
+echo "CLAUDEVIEW_USER=$(id -u):$(id -g)" >> .env   # run the server as you, too
 docker compose up --build -d
 ```
 
 The container watches **`~/.claudeview`** (the default the hook writes to as well).
 Creating it yourself first keeps it owned by you — otherwise Docker creates the
-bind-mount path as `root` and the hook can't write to it.
+bind-mount path as `root` and neither the hook nor the server can write to it. The
+server runs as `CLAUDEVIEW_USER`, `1000:1000` unless set, so the files it writes are
+yours as well.
 
 The viewer listens on **port 4790** by default (chosen to dodge the usual
 3000/4000 collisions). Override the host port with `CLAUDEVIEW_HOST_PORT`, e.g.
