@@ -350,7 +350,7 @@ Set on the viewer machine, for `bin/claudeview-open`:
 |---|---|---|
 | `GET` | `/` | The Elm viewer. |
 | `GET` | `/assets/<name>` | Static assets (`elm.js`, `theme.css`, webfonts). |
-| `GET` | `/events` | SSE stream; emits `data: changed` on any content change (and once on connect). |
+| `GET` | `/events` | SSE stream; emits `data: changed` when content changes, once per burst (and once on connect). |
 | `GET` | `/content` | JSON snapshot: `{tabs: [{name, html, mtime}], focus, watching: [dir, …]}`. |
 | `GET` | `/media/<name>` | An image file from the first `WATCH_DIR` directory that holds it, for Markdown `![alt](name.png)`. |
 | `GET` | `/download/<name>` | The tab's raw Markdown, as a file download (`Content-Disposition: attachment`). |

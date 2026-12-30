@@ -257,14 +257,30 @@ defmodule Claudeview.Router do
     name |> Path.basename() |> String.replace(~r/[^A-Za-z0-9_.~-]/, "_")
   end
 
+  # How long the stream waits after a change for more to join it. Documents written
+  # together arrive one render apart, and every ping costs a full `/content` fetch.
+  @burst_ms 100
+
   # Server-Sent Events: block until the store signals a change, then ping the
   # client. A comment line every 20s keeps proxies from closing an idle stream.
   @spec sse_loop(Plug.Conn.t()) :: Plug.Conn.t()
   defp sse_loop(conn) do
     receive do
-      :changed -> send_chunk(conn, "data: changed\n\n")
+      :changed ->
+        Process.sleep(@burst_ms)
+        drop_queued_changes()
+        send_chunk(conn, "data: changed\n\n")
     after
       20_000 -> send_chunk(conn, ": ping\n\n")
+    end
+  end
+
+  # The ping about to be sent covers them: the fetch it causes sees them all.
+  defp drop_queued_changes do
+    receive do
+      :changed -> drop_queued_changes()
+    after
+      0 -> :ok
     end
   end
 
