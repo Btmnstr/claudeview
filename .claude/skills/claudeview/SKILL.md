@@ -42,6 +42,8 @@ topic again only to update that same research.
   `review-tabs`).
 - **Reuse a stable `<doc>`** so an update *replaces* that tab instead of spawning a
   new one.
+- **Read the file again before updating a task list.** The user ticks its checkboxes in
+  the viewer, which writes `[x]` to the file; writing from memory would undo that.
 - **A `summary` beside a full document** is linked from it, and the full document keeps
   the screen, provided you write the summary last and within a minute.
 - **Outside a git repo** the helper prints just the directory name; supply your own

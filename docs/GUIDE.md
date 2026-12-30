@@ -185,6 +185,22 @@ moves on its own — and your browser remembers it across reloads and restarts.
 Another browser or machine does not see it. Its second job is protection: **"Clear
 old" never deletes a starred document** (see below).
 
+### Ticking off a task list
+
+Click a checkbox in a task list (`- [ ] step`) to tick it, or press Space when it has
+the keyboard focus. The tick is written to the `.md` file, `[ ]` becoming `[x]`, and
+nothing else in the file changes. It therefore survives reloads and restarts, shows in
+every open window, and is there for Claude to read.
+
+- A tick is not new content: it never switches a window to the document or marks the
+  tab. The same goes for a box Claude ticks, or a file saved again unchanged.
+- If the document has changed since the page showed it, the click is refused, the box
+  goes back and the page is refreshed. Click again.
+- A document the server cannot write to, such as the `plan (live)` tab, has checkboxes
+  that only show.
+- A checkbox inside a quote (`> - [ ]`) stays plain text; `cmark-gfm` does not
+  recognise it.
+
 ### Downloading a document
 
 The **⬇** at the top-right hands you the document's *raw Markdown* — the original
@@ -316,8 +332,8 @@ Nothing here is local-only:
 
 ### Who can connect
 
-There is no login: **whoever can reach the port can read, push and delete
-documents.** Compose therefore publishes it on `127.0.0.1` only. Open it with
+There is no login: **whoever can reach the port can read, push, tick and
+delete documents.** Compose therefore publishes it on `127.0.0.1` only. Open it with
 `CLAUDEVIEW_BIND=0.0.0.0`, or the address of one interface, and only on a network
 you trust.
 
@@ -379,10 +395,11 @@ Set on the viewer machine, for `bin/claudeview-open`:
 | `GET` | `/` | The Elm viewer. |
 | `GET` | `/assets/<name>` | Static assets (`elm.js`, `theme.css`, webfonts). |
 | `GET` | `/events` | SSE stream; emits `data: changed` when content changes, once per burst (and once on connect). |
-| `GET` | `/content` | JSON snapshot: `{tabs: [{name, html, mtime}], focus, watching: [dir, …]}`. |
+| `GET` | `/content` | JSON snapshot: `{tabs: [{name, html, mtime}], focus, watching: [dir, …]}`. `mtime` is when the document last had new content; ticks do not count. |
 | `GET` | `/media/<name>` | An image file from the first `WATCH_DIR` directory that holds it, for Markdown `![alt](name.png)`. |
 | `GET` | `/download/<name>` | The tab's raw Markdown, as a file download (`Content-Disposition: attachment`). |
 | `POST` | `/push?tab=<name>` | Write the request body to `<name>.md` in the first directory of `WATCH_DIR`; characters outside `A-Z a-z 0-9 _ . ~ -` become `_`. |
+| `POST` | `/tick` | Set one checkbox in a document's file — see [Ticking off a task list](#ticking-off-a-task-list). Body `{"document": name, "task": task, "checked": bool}`, with `task` from the checkbox's `data-task`. 403 when the file is read-only, 404 when there is none, 409 when it has changed. |
 | `POST` | `/clear-old` | Prune (delete) stale documents — see [Clearing old documents](#clearing-old-documents). Body `{"delete": [names]}`: the viewer sends the exact stale list. |
 
 A malformed `POST` is answered with 400, a body over 8 MB with 413, and one made by
