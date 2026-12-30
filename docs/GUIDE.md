@@ -269,7 +269,8 @@ browser-side JavaScript.
 
 Nothing here is local-only:
 
-1. Deploy the same image to the home-lab Docker host.
+1. Deploy the same image to the home-lab Docker host, with
+   `CLAUDEVIEW_BIND=0.0.0.0` so that other machines can connect (see below).
 2. Point `WATCH_DIR` at an NFS-mounted content path
    (`WATCH_DIR=/mnt/nfs/claudeview`). mtime polling works over NFS by design.
    `WATCH_DIR` is colon-separated, so a local directory and an NFS mount (or the
@@ -277,6 +278,24 @@ Nothing here is local-only:
 3. On the Claude Code host, set `CLAUDEVIEW_URL=http://homelab:4790` so hooks
    `POST` over the network — **or** write straight to the NFS mount with
    `CLAUDEVIEW_DIR`. Both feed the same watcher.
+
+### Who can connect
+
+There is no login: **whoever can reach the port can read, push and delete
+documents.** Compose therefore publishes it on `127.0.0.1` only. Open it with
+`CLAUDEVIEW_BIND=0.0.0.0`, or the address of one interface, and only on a network
+you trust.
+
+Within that limit the server defends against web pages open in the same browser:
+
+- A `POST` made by another site's page is refused (its `Origin` does not match the
+  `Host`). `curl` and the hook send no `Origin` and are unaffected. A reverse proxy
+  in front must pass the original `Host` on.
+- A `Content-Security-Policy` keeps scripts inside a document, such as an event
+  handler in authored SVG, from running.
+
+It does not check the `Host` name itself, so a hostile site that points its own
+domain at your machine (DNS rebinding) is not stopped.
 
 ## Reference
 
@@ -288,6 +307,7 @@ Server environment variables:
 |---|---|---|
 | `PORT` | `4790` | HTTP port the server listens on (inside the container). |
 | `CLAUDEVIEW_HOST_PORT` | `4790` | Host port `docker compose` publishes the viewer on. |
+| `CLAUDEVIEW_BIND` | `127.0.0.1` | Host address the port is published on. `0.0.0.0` lets other machines connect; see [Who can connect](#who-can-connect). |
 | `CLAUDEVIEW_USER` | `1000:1000` | `uid:gid` the container runs as. Must be able to write to `~/.claudeview`; set it to `$(id -u):$(id -g)`, for instance in an `.env` file beside `docker-compose.yml`. |
 | `WATCH_DIR` | `content` | Directories the watcher polls, colon-separated. Each entry is `DIR` (one tab per file) or `DIR=TAB` (the directory collapsed to a single `TAB` tracking its newest file). `POST /push` writes to the first directory. Compose sets it to `/content:/plans=plan` — `~/.claudeview` plus a collapsed `plan` tab from `~/.claude/plans`. |
 | `CLAUDEVIEW_LABEL` | value of `WATCH_DIR` | Host-facing path shown in the viewer's header (the container only sees `/content`). |

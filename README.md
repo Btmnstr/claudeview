@@ -80,6 +80,12 @@ The viewer listens on **port 4790** by default (chosen to dodge the usual
 3000/4000 collisions). Override the host port with `CLAUDEVIEW_HOST_PORT`, e.g.
 `CLAUDEVIEW_HOST_PORT=5000 docker compose up -d`.
 
+> [!IMPORTANT]
+> **Only the machine running the container can connect.** Earlier versions accepted
+> connections from the whole network. To view or push from another machine, start it
+> with `CLAUDEVIEW_BIND=0.0.0.0` — on a network you trust, since there is no login.
+> See [Who can connect](docs/GUIDE.md#who-can-connect).
+
 Point any browser at `http://localhost:4790` and you have the viewer. To get a
 *dedicated* one — chromeless, full-screen, on its own profile, worth pinning to a
 monitor:
