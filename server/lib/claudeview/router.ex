@@ -4,7 +4,7 @@ defmodule Claudeview.Router do
   content snapshot, the SSE stream and the push endpoint.
 
   Most routes (`/`, `/assets`, `/media`, `/download`, `/content`, `/push`,
-  `/clear-old`) build one response and return. `/events` is the exception: it
+  `/tick`, `/clear-old`) build one response and return. `/events` is the exception: it
   opens a chunked response and then
   *stays* in a receive loop (`sse_loop/1` ↔ `send_chunk/2`), forwarding a chunk
   whenever the Store signals `:changed` — and a keep-alive comment otherwise — for
@@ -14,7 +14,7 @@ defmodule Claudeview.Router do
 
   use Plug.Router
 
-  alias Claudeview.WatchDir
+  alias Claudeview.{Render, Store, TaskList, WatchDir}
 
   # What a page from this server may load. Documents carry authored SVG, so scripts
   # come only from our own files, never inline. Diagrams do rely on inline styles,
@@ -74,7 +74,7 @@ defmodule Claudeview.Router do
 
   get "/content" do
     tabs =
-      Claudeview.Store.snapshot()
+      Store.snapshot()
       |> Enum.map(fn {name, t} -> %{name: name, html: t.html, mtime: t.mtime} end)
       |> Enum.sort_by(& &1.mtime)
 
@@ -90,7 +90,7 @@ defmodule Claudeview.Router do
   end
 
   get "/events" do
-    Claudeview.Store.subscribe()
+    Store.subscribe()
 
     conn
     |> put_resp_header("content-type", "text/event-stream")
@@ -120,6 +120,20 @@ defmodule Claudeview.Router do
     with {:ok, body, conn} <- read_whole_body(conn),
          {:ok, names} <- names_to_delete(conn, body) do
       send_resp(conn, 200, "removed #{clear_old(names)}\n")
+    else
+      {:refuse, conn, status, reason} -> send_resp(conn, status, reason)
+    end
+  end
+
+  # Set one checkbox in a document's file. Body: {"document": name, "task": the
+  # checkbox's `data-task`, "checked": the state wanted}.
+  post "/tick" do
+    with {:ok, body, conn} <- read_whole_body(conn),
+         {:ok, name, task, checked?} <- wanted_tick(conn, body) do
+      case WatchDir.find_document(name) do
+        nil -> not_found(conn)
+        path -> tick(conn, name, path, task, checked?)
+      end
     else
       {:refuse, conn, status, reason} -> send_resp(conn, status, reason)
     end
@@ -217,6 +231,37 @@ defmodule Claudeview.Router do
     end
   end
 
+  @spec wanted_tick(Plug.Conn.t(), binary()) ::
+          {:ok, String.t(), String.t(), boolean()} | refusal()
+  defp wanted_tick(conn, body) do
+    with {:ok, %{"document" => name, "task" => task, "checked" => checked?}} <-
+           Jason.decode(body),
+         true <- is_binary(name) and is_binary(task) and is_boolean(checked?) do
+      {:ok, name, task, checked?}
+    else
+      _ -> {:refuse, conn, 400, ~s(expected {"document": name, "task": task, "checked": bool}\n)}
+    end
+  end
+
+  # The watcher would show the tick on its next poll. Storing it before answering
+  # means no viewer is handed the document without a tick already confirmed.
+  defp tick(conn, name, path, task, checked?) do
+    case TaskList.tick(path, task, checked?) do
+      :ok ->
+        Store.put(name, Render.to_html(path), File.stat!(path, time: :posix).mtime)
+        send_resp(conn, 204, "")
+
+      {:error, :malformed} ->
+        send_resp(conn, 400, "not a task\n")
+
+      {:error, :read_only} ->
+        send_resp(conn, 403, "the document is read-only\n")
+
+      {:error, :changed} ->
+        send_resp(conn, 409, "the document has changed\n")
+    end
+  end
+
   # Delete the named tabs' files and return how many went. Only plain directories
   # are touched: a collapsed one belongs to somebody else, and its tab hides all but
   # the newest file. The watcher would drop the tabs on its next poll; doing it here
@@ -224,7 +269,7 @@ defmodule Claudeview.Router do
   defp clear_old(names) do
     plain_dirs = for {dir, nil} <- WatchDir.specs(), do: dir
     removed = Claudeview.Gc.remove(names, plain_dirs)
-    Enum.each(removed, &Claudeview.Store.drop/1)
+    Enum.each(removed, &Store.drop/1)
     length(removed)
   end
 

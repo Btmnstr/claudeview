@@ -168,6 +168,51 @@ defmodule Claudeview.RouterTest do
     assert File.ls!(content) == ["x.md"]
   end
 
+  defp tick(document, task, checked \\ true) do
+    request(:post, "/tick", Jason.encode!(%{document: document, task: task, checked: checked}))
+  end
+
+  defp task_of(path) do
+    [_, task] = Regex.run(~r/data-task="([^"]+)"/, Claudeview.Render.to_html(path))
+    task
+  end
+
+  test "POST /tick sets the checkbox and shows it at once", %{content: content} do
+    path = Path.join(content, "på~main~tasks.md")
+    File.write!(path, "- [ ] step\n")
+    on_exit(fn -> Store.drop("på~main~tasks") end)
+
+    assert tick("på~main~tasks", task_of(path)).status == 204
+    assert File.read!(path) == "- [x] step\n"
+    assert Store.snapshot()["på~main~tasks"].html =~ "checked"
+  end
+
+  test "POST /tick explains why it did nothing", %{content: content, secret: secret} do
+    path = Path.join(content, "tasks.md")
+    File.write!(path, "- [ ] step\n")
+    File.write!(secret, "- [ ] step\n")
+    task = task_of(path)
+
+    for body <- ["", "[]", "{}", ~s({"document": 1, "task": "3:a", "checked": true})] do
+      assert {body, request(:post, "/tick", body).status} == {body, 400}
+    end
+
+    assert tick("tasks", "nonsense").status == 400
+    assert tick("tasks", task, "yes").status == 400
+    assert tick("missing", task).status == 404
+    assert tick("../secret", task).status == 404
+    assert post_from("https://evil.example", "/tick", "{}").status == 403
+
+    File.chmod!(path, 0o444)
+    assert tick("tasks", task).status == 403
+    assert File.read!(path) == "- [ ] step\n"
+    File.chmod!(path, 0o644)
+
+    File.write!(path, "- [ ] another step\n")
+    assert tick("tasks", task).status == 409
+    assert Enum.map([path, secret], &(File.read!(&1) =~ "[x]")) == [false, false]
+  end
+
   test "a body over 8 MB is refused with 413", %{content: content} do
     huge = String.duplicate("x", 9_000_000)
 

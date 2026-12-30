@@ -69,13 +69,21 @@ defmodule Claudeview.Render do
     # Read first: should the file change in between, the next poll renders it again.
     with {:ok, source} <- File.read(path),
          {html, 0} <- System.cmd("cmark-gfm", args) do
-      html |> TaskList.link(source) |> join_checkboxes() |> route_images() |> render_blocks()
+      html
+      |> TaskList.link(source, writable?(path))
+      |> join_checkboxes()
+      |> route_images()
+      |> render_blocks()
     else
       {:error, reason} -> "<pre>Could not read the document: #{:file.format_error(reason)}</pre>"
       {err, _status} -> "<pre>cmark-gfm failed:\n#{err}</pre>"
     end
   rescue
     _ -> "<pre>cmark-gfm is not installed on the server.</pre>"
+  end
+
+  defp writable?(path) do
+    match?({:ok, %File.Stat{access: :read_write}}, File.stat(path))
   end
 
   defp join_checkboxes(html), do: Regex.replace(@stranded_checkbox, html, "<p>\\1 ")
