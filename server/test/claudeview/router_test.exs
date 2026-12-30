@@ -145,6 +145,37 @@ defmodule Claudeview.RouterTest do
     assert File.ls!(plans) == ["plan.md"]
   end
 
+  test "POST /push refuses a tab name the viewer could never show", %{content: content} do
+    for query <- ["tab=", "tab=%2F", "tab=.hidden", "tab=..", "tab[]=list", "tab[a]=map"] do
+      assert {query, request(:post, "/push?" <> query, "text").status} == {query, 400}
+    end
+
+    assert File.ls!(content) == []
+  end
+
+  test "POST /push without a tab writes push.md", %{content: content} do
+    assert request(:post, "/push", "text").status == 200
+    assert File.ls!(content) == ["push.md"]
+  end
+
+  test "POST /clear-old refuses a malformed request", %{content: content} do
+    File.write!(Path.join(content, "x.md"), "x")
+
+    for body <- ["", "not json", "[]", "{}", ~s({"delete": "x"}), ~s({"delete": ["x", 1]})] do
+      assert {body, request(:post, "/clear-old", body).status} == {body, 400}
+    end
+
+    assert File.ls!(content) == ["x.md"]
+  end
+
+  test "a body over 8 MB is refused with 413", %{content: content} do
+    huge = String.duplicate("x", 9_000_000)
+
+    assert request(:post, "/push?tab=huge", huge).status == 413
+    assert request(:post, "/clear-old", huge).status == 413
+    assert File.ls!(content) == []
+  end
+
   test "an unknown route answers 404" do
     assert request(:get, "/nowhere").status == 404
   end

@@ -82,20 +82,27 @@ defmodule Claudeview.Router do
 
   post "/push" do
     conn = fetch_query_params(conn)
-    tab = safe_name(conn.query_params["tab"] || "push")
-    {:ok, body, conn} = read_body(conn)
-    dir = WatchDir.push_dir()
-    File.mkdir_p!(dir)
-    File.write!(Path.join(dir, tab <> ".md"), body)
-    send_resp(conn, 200, "ok\n")
+
+    with {:ok, tab} <- pushed_tab(conn),
+         {:ok, body, conn} <- read_whole_body(conn) do
+      dir = WatchDir.push_dir()
+      File.mkdir_p!(dir)
+      File.write!(Path.join(dir, tab <> ".md"), body)
+      send_resp(conn, 200, "ok\n")
+    else
+      {:refuse, conn, status, reason} -> send_resp(conn, status, reason)
+    end
   end
 
   # "Clear old": the viewer, which alone knows the grouping and which documents are
   # starred, sends the exact list of stale tabs. Body: {"delete": [names]}.
   post "/clear-old" do
-    {:ok, body, conn} = read_body(conn)
-    names = body |> decode_body() |> Map.get("delete", [])
-    send_resp(conn, 200, "removed #{clear_old(names)}\n")
+    with {:ok, body, conn} <- read_whole_body(conn),
+         {:ok, names} <- names_to_delete(conn, body) do
+      send_resp(conn, 200, "removed #{clear_old(names)}\n")
+    else
+      {:refuse, conn, status, reason} -> send_resp(conn, status, reason)
+    end
   end
 
   match _ do
@@ -112,7 +119,7 @@ defmodule Claudeview.Router do
   # routes — assets from web_dir, author images from the watch dir — differ only
   # in how they build `path`, so the send/404 shape lives here once.
   defp send_static(conn, path) do
-    if File.exists?(path) do
+    if File.regular?(path) do
       conn
       |> put_resp_content_type(content_type(path))
       |> send_file(200, path)
@@ -130,12 +137,40 @@ defmodule Claudeview.Router do
     ~s(attachment; filename="#{safe_name(filename)}"; filename*=UTF-8''#{exact})
   end
 
-  # Tolerant JSON body decode: a malformed or empty body clears nothing rather
-  # than crashing the request.
-  defp decode_body(body) do
-    case Jason.decode(body) do
-      {:ok, %{} = map} -> map
-      _ -> %{}
+  # Request validation. Each step yields what it found, or the refusal to send. A
+  # refusal carries the conn, which remembers how much of the body has been read.
+
+  @typep refusal :: {:refuse, Plug.Conn.t(), status :: 400 | 413, reason :: String.t()}
+
+  # Up to `read_body/1`'s own limit of 8 MB, far beyond any document worth reading.
+  @spec read_whole_body(Plug.Conn.t()) :: {:ok, binary(), Plug.Conn.t()} | refusal()
+  defp read_whole_body(conn) do
+    case read_body(conn) do
+      {:ok, body, conn} -> {:ok, body, conn}
+      {:more, _partial, conn} -> {:refuse, conn, 413, "body too large\n"}
+      {:error, _reason} -> {:refuse, conn, 400, "could not read the body\n"}
+    end
+  end
+
+  # A dotted name is refused because the watcher would never show it.
+  @spec pushed_tab(Plug.Conn.t()) :: {:ok, String.t()} | refusal()
+  defp pushed_tab(conn) do
+    with name when is_binary(name) <- Map.get(conn.query_params, "tab", "push"),
+         tab when tab != "" <- safe_name(name),
+         false <- String.starts_with?(tab, ".") do
+      {:ok, tab}
+    else
+      _ -> {:refuse, conn, 400, "tab must be a name that does not start with a dot\n"}
+    end
+  end
+
+  @spec names_to_delete(Plug.Conn.t(), binary()) :: {:ok, [String.t()]} | refusal()
+  defp names_to_delete(conn, body) do
+    with {:ok, %{"delete" => names}} when is_list(names) <- Jason.decode(body),
+         true <- Enum.all?(names, &is_binary/1) do
+      {:ok, names}
+    else
+      _ -> {:refuse, conn, 400, ~s(expected {"delete": [names]}\n)}
     end
   end
 
