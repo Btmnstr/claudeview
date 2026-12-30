@@ -27,13 +27,6 @@ defmodule Claudeview.WatcherTest do
     path
   end
 
-  test "parse_specs/1 reads plain and collapsed directories" do
-    assert Watcher.parse_specs("/content") == [{"/content", nil}]
-
-    assert Watcher.parse_specs("/content:/plans=plan") ==
-             [{"/content", nil}, {"/plans", "plan"}]
-  end
-
   test "files already present are shown at start", %{tmp_dir: dir} do
     write(dir, "watch~start~doc", "hello")
     watch(dir)

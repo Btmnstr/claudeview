@@ -3,7 +3,7 @@ defmodule Claudeview.SupervisionTest do
 
   use ExUnit.Case, async: false
 
-  alias Claudeview.{Store, Watcher}
+  alias Claudeview.{Store, WatchDir}
 
   @tab "supervision~main~doc"
 
@@ -25,7 +25,7 @@ defmodule Claudeview.SupervisionTest do
   end
 
   test "documents return after the Store crashes" do
-    [{content, nil} | _] = Watcher.parse_specs(Claudeview.Config.watch_dir())
+    [{content, nil} | _] = WatchDir.specs()
     path = Path.join(content, @tab <> ".md")
     File.write!(path, "still here")
     on_exit(fn -> File.rm(path) end)

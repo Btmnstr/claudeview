@@ -14,6 +14,8 @@ defmodule Claudeview.Router do
 
   use Plug.Router
 
+  alias Claudeview.WatchDir
+
   plug(:match)
   plug(:dispatch)
 
@@ -33,11 +35,11 @@ defmodule Claudeview.Router do
   end
 
   # Hand back a document's raw Markdown as a download. The tab name resolves to a
-  # real `.md` on disk (see resolve_download/1); the browser's same-origin
+  # real `.md` on disk (see WatchDir.find_document/1); the browser's same-origin
   # `download` attribute names the saved file, and the headers make a direct hit
   # save rather than render too.
   get "/download/:name" do
-    case resolve_download(name) do
+    case WatchDir.find_document(safe_name(name)) do
       nil ->
         not_found(conn)
 
@@ -66,7 +68,7 @@ defmodule Claudeview.Router do
 
     conn
     |> put_resp_content_type("application/json")
-    |> send_resp(200, Jason.encode!(%{tabs: tabs, focus: focus, watching: watching_paths()}))
+    |> send_resp(200, Jason.encode!(%{tabs: tabs, focus: focus, watching: WatchDir.labels()}))
   end
 
   get "/events" do
@@ -84,7 +86,7 @@ defmodule Claudeview.Router do
     conn = fetch_query_params(conn)
     tab = safe_name(conn.query_params["tab"] || "push")
     {:ok, body, conn} = read_body(conn)
-    dir = push_dir()
+    dir = WatchDir.push_dir()
     File.mkdir_p!(dir)
     File.write!(Path.join(dir, tab <> ".md"), body)
     send_resp(conn, 200, "ok\n")
@@ -128,57 +130,6 @@ defmodule Claudeview.Router do
 
   defp not_found(conn), do: send_resp(conn, 404, "not found\n")
 
-  # The parsed `WATCH_DIR` specs — `{dir, tab | nil}` per entry. Several routes
-  # resolve names against them, so the read-and-parse lives here once.
-  defp specs, do: Claudeview.Watcher.parse_specs(Claudeview.Config.watch_dir())
-
-  # Where an HTTP push lands: the first watched directory. WATCH_DIR may list
-  # several specs (e.g. "/content:/plans=plan"), but a push only ever writes the
-  # primary one — the same directory the file-delivery hook writes to.
-  defp push_dir do
-    specs()
-    |> List.first()
-    |> elem(0)
-  end
-
-  # Resolve a tab name to the `.md` file behind it, or nil when none exists. The
-  # two watch modes locate it differently (mirroring `Claudeview.Watcher`): a
-  # per-file dir holds `<name>.md` directly, while a collapsed `DIR=TAB` dir shows
-  # its newest file under the fixed tab name, so we hand back that same newest file.
-  @spec resolve_download(String.t()) :: Path.t() | nil
-  defp resolve_download(name) do
-    specs()
-    |> Enum.find_value(fn
-      {dir, nil} ->
-        path = Path.join(dir, safe_name(name) <> ".md")
-        if File.exists?(path), do: path
-
-      {dir, ^name} ->
-        newest_md(dir)
-
-      {_dir, _tab} ->
-        nil
-    end)
-  end
-
-  # The newest `*.md` in a collapsed directory — the one its single tab shows.
-  # Reads mtime as `:posix` (matching Watcher/Gc) and tolerates a file that
-  # vanishes mid-scan rather than raising, the way `File.stat!` would.
-  @spec newest_md(String.t()) :: Path.t() | nil
-  defp newest_md(dir) do
-    dir
-    |> Path.join("*.md")
-    |> Path.wildcard()
-    |> Enum.max_by(&mtime/1, fn -> nil end)
-  end
-
-  defp mtime(path) do
-    case File.stat(path, time: :posix) do
-      {:ok, %File.Stat{mtime: mtime}} -> mtime
-      {:error, _} -> 0
-    end
-  end
-
   # Tolerant JSON body decode: a malformed or empty body clears nothing rather
   # than crashing the request.
   defp decode_body(body) do
@@ -195,7 +146,7 @@ defmodule Claudeview.Router do
   # `Store.drop/1` makes them disappear from the viewer at once. `Claudeview.Gc`
   # does the disk work; name sanitization stays here where `safe_name/1` lives.
   defp clear_old(names, keep) do
-    specs = specs()
+    specs = WatchDir.specs()
     per_file = for {dir, nil} <- specs, do: dir
     collapsed = for {dir, tab} <- specs, tab != nil, do: dir
 
@@ -203,18 +154,6 @@ defmodule Claudeview.Router do
     Enum.each(removed, &Claudeview.Store.drop/1)
     length(removed) + Claudeview.Gc.sweep(collapsed, keep)
   end
-
-  # Host-facing description of what the server is watching, one entry per
-  # `WATCH_DIR` spec. A plain directory shows its human label (the container only
-  # knows /content, so `CLAUDEVIEW_LABEL` supplies a meaningful path); a collapsed
-  # `DIR=TAB` spec shows "<tab> tab" instead of its opaque container path.
-  defp watching_paths do
-    specs()
-    |> Enum.map(&label_spec/1)
-  end
-
-  defp label_spec({dir, nil}), do: Claudeview.Config.label() || dir
-  defp label_spec({_dir, tab}), do: "#{tab} tab"
 
   @content_types %{
     ".html" => "text/html",

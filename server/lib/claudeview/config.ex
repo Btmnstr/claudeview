@@ -32,7 +32,7 @@ defmodule Claudeview.Config do
   @spec keep_per_group() :: integer()
   def keep_per_group, do: env_int("KEEP_PER_GROUP", 10)
 
-  @doc "Raw `WATCH_DIR` (colon-separated specs); parse with `Watcher.parse_specs/1`."
+  @doc "Raw `WATCH_DIR` (colon-separated specs); parse with `WatchDir.parse_specs/1`."
   @spec watch_dir() :: String.t()
   def watch_dir, do: System.get_env("WATCH_DIR", @default_watch_dir)
 

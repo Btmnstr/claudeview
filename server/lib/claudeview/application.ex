@@ -42,7 +42,7 @@ defmodule Claudeview.Application do
   # no longer registers a fixed process name, so several can run side by side.
   defp watchers(watch_dir, poll_ms) do
     watch_dir
-    |> Claudeview.Watcher.parse_specs()
+    |> Claudeview.WatchDir.parse_specs()
     |> Enum.with_index()
     |> Enum.map(fn {{dir, tab}, i} ->
       Supervisor.child_spec(

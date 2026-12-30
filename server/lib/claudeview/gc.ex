@@ -37,16 +37,10 @@ defmodule Claudeview.Gc do
   end
 
   defp stale_in(dir, keep) do
-    Path.join(dir, "*.md")
-    |> Path.wildcard()
-    |> Enum.sort_by(&mtime/1, :desc)
+    dir
+    |> Claudeview.WatchDir.documents()
+    |> Enum.sort_by(fn {_path, {mtime, _size}} -> mtime end, :desc)
     |> Enum.drop(keep)
-  end
-
-  defp mtime(path) do
-    case File.stat(path, time: :posix) do
-      {:ok, %File.Stat{mtime: mtime}} -> mtime
-      {:error, _} -> 0
-    end
+    |> Enum.map(fn {path, _stamp} -> path end)
   end
 end

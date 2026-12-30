@@ -14,24 +14,10 @@ defmodule Claudeview.Watcher do
   use GenServer
   require Logger
 
+  alias Claudeview.WatchDir
+
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
-
-  @doc """
-  Parse a colon-separated `WATCH_DIR` into `{dir, tab | nil}` specs. Each entry is
-  `DIR` (one tab per file) or `DIR=TAB` (the directory collapsed to a single tab).
-  """
-  @spec parse_specs(String.t()) :: [{String.t(), String.t() | nil}]
-  def parse_specs(watch_dir) do
-    watch_dir
-    |> String.split(":", trim: true)
-    |> Enum.map(fn entry ->
-      case String.split(entry, "=", parts: 2) do
-        [dir] -> {dir, nil}
-        [dir, tab] -> {dir, tab}
-      end
-    end)
-  end
 
   @impl true
   def init(opts) do
@@ -72,7 +58,7 @@ defmodule Claudeview.Watcher do
 
   # Mirror every `*.md` as its own tab; drop tabs whose file has vanished.
   defp sync_per_file(state) do
-    current = Map.new(stamped_files(state.dir))
+    current = Map.new(WatchDir.documents(state.dir))
 
     for {path, {mtime, _size} = stamp} <- current, Map.get(state.seen, path) != stamp do
       Claudeview.Store.put(tab_name(path), Claudeview.Render.to_html(path), mtime)
@@ -89,12 +75,7 @@ defmodule Claudeview.Watcher do
   # newer file appears (a new plan-mode session) the tab switches to it; when the
   # directory empties, the tab is dropped.
   defp sync_collapsed(state) do
-    newest =
-      state.dir
-      |> stamped_files()
-      |> Enum.max_by(fn {_path, {mtime, _size}} -> mtime end, fn -> nil end)
-
-    case newest do
+    case WatchDir.newest(state.dir) do
       nil ->
         if state.seen != %{}, do: Claudeview.Store.drop(state.tab)
         %{}
@@ -105,21 +86,6 @@ defmodule Claudeview.Watcher do
         end
 
         %{path => stamp}
-    end
-  end
-
-  # Every `*.md` in `dir` with its `{mtime, size}` stamp. A file that cannot be
-  # read — a dangling symlink, or one deleted since the listing — is left out, so
-  # neither mode ever sees a file without a stamp.
-  #
-  # `{mtime, size}` rather than bare mtime: POSIX mtime is seconds-resolution, so
-  # a rewrite in the same second shares its mtime; the size closes that gap and
-  # keeps a same-second edit from being skipped as unchanged.
-  @spec stamped_files(Path.t()) :: [{Path.t(), {integer(), non_neg_integer()}}]
-  defp stamped_files(dir) do
-    for path <- Path.wildcard(Path.join(dir, "*.md")),
-        {:ok, %File.Stat{mtime: mtime, size: size}} <- [File.stat(path, time: :posix)] do
-      {path, {mtime, size}}
     end
   end
 
