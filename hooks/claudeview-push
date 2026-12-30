@@ -23,6 +23,30 @@
 set -euo pipefail
 
 mode="${1:-last-message}"
+tab=""
+md=""
+draft=""
+
+# Breadcrumb: record every invocation and its outcome, so a viewer that stays
+# dark is diagnosable with `tail ~/.claudeview/.push.log` instead of a hunt. The
+# name is dotted, so the watcher (which tracks only *.md) ignores it.
+log_file="${CLAUDEVIEW_LOG:-$HOME/.claudeview/.push.log}"
+log() {
+  mkdir -p "$(dirname "$log_file")" 2>/dev/null || true
+  printf '%s  mode=%-12s tab=%-12s chars=%-5s %s\n' \
+    "$(date +%FT%T%z)" "$mode" "$tab" "${#md}" "$1" >>"$log_file" 2>/dev/null || true
+}
+
+# Whatever goes wrong is logged and then forgiven: Claude Code reads exit code 2
+# from a hook as "block this", and jq has an exit code 2 of its own.
+finish() {
+  local status="$1" command="$2"
+  [ "$status" -eq 0 ] || log "failed (exit $status): $command"
+  [ -z "$draft" ] || rm -f "$draft" || true
+  exit 0
+}
+trap 'finish $? "$BASH_COMMAND"' EXIT
+
 payload="$(cat)"
 
 # Resolve a possibly-symlinked path to the directory that holds its target.
@@ -98,16 +122,6 @@ case "$mode" in
     ;;
 esac
 
-# Breadcrumb: record every invocation and its outcome, so a viewer that stays
-# dark is diagnosable with `tail ~/.claudeview/.push.log` instead of a hunt. The
-# name is dotted, so the watcher (which tracks only *.md) ignores it.
-log_file="${CLAUDEVIEW_LOG:-$HOME/.claudeview/.push.log}"
-log() {
-  mkdir -p "$(dirname "$log_file")" 2>/dev/null || true
-  printf '%s  mode=%-12s tab=%-12s chars=%-5s %s\n' \
-    "$(date +%FT%T%z)" "$mode" "$tab" "${#md}" "$1" >>"$log_file" 2>/dev/null || true
-}
-
 # Only mirror long-format text — skip trivial tails like "Done." Tune the floor
 # with CLAUDEVIEW_MIN_CHARS (~200 chars is a paragraph, "more than a few
 # sentences"). The plan mode always pushes; the floor applies to messages only.
@@ -135,8 +149,10 @@ if [ -n "${CLAUDEVIEW_URL:-}" ]; then
 else
   dir="${CLAUDEVIEW_DIR:-$HOME/.claudeview}"
   mkdir -p "$dir"
-  printf '%s' "$md" >"${dir}/${tab}.md"
+  # Moved into place whole: the watcher ignores dotted names, so it never renders
+  # half a document.
+  draft="${dir}/.${tab}.md.$$"
+  printf '%s' "$md" >"$draft"
+  mv -f "$draft" "${dir}/${tab}.md"
   log "written -> ${dir}/${tab}.md"
 fi
-
-exit 0

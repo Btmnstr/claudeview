@@ -29,7 +29,7 @@ RUN := docker compose run --rm \
 # Every hand-written shell script, formatted and linted as a set.
 SHELL_FILES := bin/claudeview-open bin/claudeview-session \
                hooks/claudeview-push hooks/claudeview-lib.sh \
-               hooks/claudeview-lib-test.sh \
+               hooks/claudeview-lib-test.sh hooks/claudeview-push-test.sh \
                githooks/pre-commit githooks/pre-push
 
 .PHONY: help
@@ -80,4 +80,5 @@ _check: _check-fast
 	cd server && mix credo --strict
 	cd server && mix test
 	hooks/claudeview-lib-test.sh
+	hooks/claudeview-push-test.sh
 	cd web && elm make src/Main.elm --output=/dev/null

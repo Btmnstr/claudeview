@@ -95,7 +95,7 @@ CMD ["mix", "run", "--no-halt", "--no-compile", "--no-deps-check"]
 # what (if anything) is installed on the host.
 FROM runtime AS tools
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends make git \
+    && apt-get install -y --no-install-recommends make git jq \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=fetch /fetch/elm /fetch/elm-format /fetch/shfmt /fetch/shellcheck /usr/local/bin/
 
