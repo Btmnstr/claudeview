@@ -16,6 +16,26 @@ defmodule Claudeview.Router do
 
   alias Claudeview.WatchDir
 
+  # What a page from this server may load. Documents carry authored SVG, so scripts
+  # come only from our own files, never inline. Diagrams do rely on inline styles,
+  # and a document may show an image from anywhere.
+  @content_security_policy Enum.join(
+                             [
+                               "default-src 'self'",
+                               "script-src 'self'",
+                               "style-src 'self' 'unsafe-inline'",
+                               "img-src 'self' data: http: https:",
+                               "object-src 'none'",
+                               "frame-src 'none'",
+                               "frame-ancestors 'none'",
+                               "base-uri 'none'",
+                               "form-action 'none'"
+                             ],
+                             "; "
+                           )
+
+  plug(:secure_headers)
+  plug(:refuse_other_sites)
   plug(:match)
   plug(:dispatch)
 
@@ -108,6 +128,29 @@ defmodule Claudeview.Router do
   match _ do
     not_found(conn)
   end
+
+  # Access. There is no login: whoever can reach the port may read and write, so
+  # these only stop a web page from using the reader's browser to get in.
+
+  defp secure_headers(conn, _opts) do
+    merge_resp_headers(conn, [
+      {"content-security-policy", @content_security_policy},
+      {"x-content-type-options", "nosniff"}
+    ])
+  end
+
+  # Browsers name the page behind a POST in `Origin`; curl and the hook send none.
+  defp refuse_other_sites(%Plug.Conn{method: "POST"} = conn, _opts) do
+    host = get_req_header(conn, "host")
+
+    if Enum.all?(get_req_header(conn, "origin"), &([URI.parse(&1).authority] == host)) do
+      conn
+    else
+      conn |> send_resp(403, "cross-site request refused\n") |> halt()
+    end
+  end
+
+  defp refuse_other_sites(conn, _opts), do: conn
 
   # Static assets
 

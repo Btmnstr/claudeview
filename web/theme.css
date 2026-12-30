@@ -1,6 +1,6 @@
 /* ClaudeView theme — tuned for reading long-form Claude Code output.
-   Two palettes selected by a `data-theme` attribute on <html>; an inline
-   script in index.html sets it before first paint, so there is no flash. */
+   Two palettes selected by a `data-theme` attribute on <html>;
+   theme.js sets it before first paint, so there is no flash. */
 
 /* JetBrains Mono, self-hosted (SIL OFL) — the same coding font as the editor,
    with its operator ligatures. Two weights cover code and its bold. */

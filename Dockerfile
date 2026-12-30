@@ -72,7 +72,7 @@ COPY server/config ./config
 RUN mix deps.get --only prod --check-locked && mix deps.compile
 COPY server/lib ./lib
 RUN mix compile
-COPY web/index.html web/theme.css ./priv/web/
+COPY web/index.html web/theme.css web/theme.js web/viewer.js ./priv/web/
 COPY web/JetBrainsMono-Regular.woff2 web/JetBrainsMono-Bold.woff2 ./priv/web/
 COPY --from=elm /web/elm.js ./priv/web/elm.js
 # The setup guide, seeded into an empty watch dir on first run (see Watcher).

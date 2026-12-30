@@ -776,7 +776,7 @@ contentPane model =
         tab :: _ ->
             -- The pin sits fixed over the top-left of the scrolling body, so it
             -- rides in a positioned wrapper rather than inside `raw-html` itself.
-            -- `<raw-html>` is a custom element (see index.html) that renders the
+            -- `<raw-html>` is a custom element (see viewer.js) that renders the
             -- server-produced HTML string, keeping this Elm code free of markdown.
             -- `docName` names the document so the element can remember its scroll.
             div [ class "content-pane" ]

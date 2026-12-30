@@ -176,6 +176,35 @@ defmodule Claudeview.RouterTest do
     assert File.ls!(content) == []
   end
 
+  # A POST as a browser sends it, naming the site whose page made the request. Plug
+  # does not let a test put a `Host` header, so the headers are set directly.
+  defp post_from(origin, path, body) do
+    conn = conn(:post, path, body)
+    headers = [{"host", "localhost:4790"}, {"origin", origin}]
+    Router.call(%{conn | req_headers: headers}, Router.init([]))
+  end
+
+  test "a POST is refused when another site's page makes it", %{content: content} do
+    for origin <- ["https://evil.example", "http://localhost:3000", "http://localhost", "null"] do
+      assert {origin, post_from(origin, "/push?tab=x", "x").status} == {origin, 403}
+      assert {origin, post_from(origin, "/clear-old", "{}").status} == {origin, 403}
+    end
+
+    assert File.ls!(content) == []
+    assert post_from("http://localhost:4790", "/push?tab=x", "x").status == 200
+  end
+
+  test "every response forbids inline scripts and content sniffing", %{content: content} do
+    File.write!(Path.join(content, "drawing.svg"), "<svg/>")
+
+    for path <- ["/", "/content", "/media/drawing.svg", "/nowhere"] do
+      conn = request(:get, path)
+      assert [policy] = Plug.Conn.get_resp_header(conn, "content-security-policy")
+      assert policy =~ "script-src 'self';"
+      assert Plug.Conn.get_resp_header(conn, "x-content-type-options") == ["nosniff"]
+    end
+  end
+
   test "an unknown route answers 404" do
     assert request(:get, "/nowhere").status == 404
   end
