@@ -1,5 +1,7 @@
 services:
   claudeview:
+    # The pinned binaries in the Dockerfile are amd64 builds; other hosts emulate.
+    platform: linux/amd64
     build:
       context: .
       target: app
@@ -33,6 +35,7 @@ services:
   # `docker compose run`. The working tree is mounted so formatters write back to
   # the host and checks see uncommitted changes.
   tools:
+    platform: linux/amd64
     build:
       context: .
       target: tools
