@@ -560,15 +560,6 @@ html, body {
   height: auto;
 }
 
-/* Seam between two rapid writes the server joined into one tab — a soft dashed
-   rule, distinct from a hard in-document `---`. */
-.content hr.cv-join {
-  border: 0;
-  border-top: 1px dashed var(--muted);
-  opacity: 0.5;
-  margin: 3rem auto;   /* auto keeps it centred on the measure like .content > * */
-}
-
 /* Syntax highlighting. chroma wraps tokens in <span class="k|s|c…"> inside
    <pre class="chroma">; these rules colour them. One rule set serves both
    themes because the colours are variables — light in :root, dark below. */

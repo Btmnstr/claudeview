@@ -28,7 +28,7 @@ file write → Watcher (poll) → Render (cmark-gfm + chroma) → Store (HTML pe
 | `watch_dir.ex` | What a watched directory is: the `WATCH_DIR` specs, its documents, the newest one, and the file behind a tab or image name. |
 | `watcher.ex` | Polls the watched directories by `{mtime, size}`; renders changed files into the Store. Polling (not inotify) is deliberate — it works over NFS. |
 | `render.ex` | Markdown → HTML via the `cmark-gfm` CLI, then transforms each fenced block: `mermaid`/`dot`/`svg` → inline SVG (via `mmdr`/`dot`), other known languages → `chroma` highlighting, else verbatim. Relative `<img>` links are routed through `/media`. Every transform is best-effort — a failure falls back to the verbatim block. |
-| `store.ex` | GenServer: rendered HTML `%{html, mtime}` per tab + SSE subscribers. A rapid rewrite of a joinable tab (`~summary$`) within `JOIN_WINDOW_S` is joined below the old, not replaced. |
+| `store.ex` | GenServer: rendered HTML `%{html, mtime}` per tab + SSE subscribers. |
 | `gc.ex` | Deletes the documents "Clear old" names. |
 | `router.ex` | HTTP: viewer + assets, `GET /content` (JSON snapshot, sets focus = newest), `GET /events` (SSE), `GET /media/<name>` (author images), `GET /download/<name>` (raw Markdown), `POST /push?tab=`, `POST /clear-old` (prune stale docs). Bad input gets a 4xx, a cross-site POST a 403, and every response a `Content-Security-Policy`. |
 
@@ -62,8 +62,8 @@ supervised `Store` is already running — reuse it with unique tab names rather 
 
 ## Config (server env vars — see docs/GUIDE.md "Configuration")
 
-`PORT` `WATCH_DIR` `POLL_MS` `JOIN_WINDOW_S` (120) `JOIN_PATTERN` (`~summary$`)
-`CLAUDEVIEW_LABEL` `WEB_DIR` `CLAUDEVIEW_SEED`. `config/config.exs` is intentionally empty.
+`PORT` `WATCH_DIR` `POLL_MS` `CLAUDEVIEW_LABEL` `WEB_DIR` `CLAUDEVIEW_SEED`.
+`config/config.exs` is intentionally empty.
 
 ## Conventions
 

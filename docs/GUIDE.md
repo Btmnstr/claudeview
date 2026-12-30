@@ -82,8 +82,7 @@ Because each session's plan file has a random name, the directory is collapsed t
 one stable tab, shown as **`plan (live)`** — the plan being worked on right now, in
 any session, not a project of its own. On ExitPlanMode the `plan` hook files an
 attributed `repo~branch~plan` into that session's own group, so the finished plan
-sits beside the session's other documents; for a moment both show the same content. `plan`
-doesn't match `JOIN_PATTERN`, so a rewrite cleanly *replaces* rather than appends.
+sits beside the session's other documents; for a moment both show the same content.
 
 ### Start the viewer on login
 
@@ -316,8 +315,6 @@ Server environment variables:
 | `WATCH_DIR` | `content` | Directories the watcher polls, colon-separated. Each entry is `DIR` (one tab per file) or `DIR=TAB` (the directory collapsed to a single `TAB` tracking its newest file). `POST /push` writes to the first directory. Compose sets it to `/content:/plans=plan` — `~/.claudeview` plus a collapsed `plan` tab from `~/.claude/plans`. |
 | `CLAUDEVIEW_LABEL` | value of `WATCH_DIR` | Host-facing path shown in the viewer's header for the first plain directory (the container only sees `/content`). |
 | `POLL_MS` | `1000` | Poll interval in milliseconds. |
-| `JOIN_WINDOW_S` | `120` | A joinable tab rewritten within this many seconds of its previous write is *joined* (new content appended below a rule) rather than replaced, so two quick writes don't clobber each other. |
-| `JOIN_PATTERN` | `~summary$` | Which tab names join: by default the auto-generated `~summary` tab, whose Stop-hook settle race can write twice. Plan, review and manual docs don't match, so they replace. |
 | `WEB_DIR` | `priv/web` | Where `index.html` / `elm.js` / `theme.js` / `viewer.js` / `theme.css` / webfonts are served from. |
 | `CLAUDEVIEW_SEED` | *(unset locally; `/app/priv/welcome.md` in the image)* | A Markdown file copied into a per-file watch dir when it holds no `*.md` yet, so a fresh server greets you with the setup guide. Never overwrites existing content; reappears only if you empty the directory again. |
 

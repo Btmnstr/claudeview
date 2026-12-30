@@ -18,10 +18,7 @@ defmodule Claudeview.Application do
     poll_ms = Config.poll_ms()
 
     children =
-      [
-        {Claudeview.Store,
-         join_window_s: Config.join_window_s(), join_pattern: Config.join_pattern()}
-      ] ++
+      [Claudeview.Store] ++
         watchers(watch_dir, poll_ms) ++
         [
           {Bandit,

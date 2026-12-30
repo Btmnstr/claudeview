@@ -11,18 +11,11 @@ defmodule Claudeview.Config do
   @default_watch_dir "content"
   @default_web_dir "priv/web"
 
-  # The auto-generated `~summary` tab, whose Stop-hook settle race can write twice
-  # moments apart, is the one tab whose rapid rewrites join rather than replace.
-  @default_join_pattern ~r/~summary$/
-
   @spec port() :: integer()
   def port, do: env_int("PORT", 4790)
 
   @spec poll_ms() :: integer()
   def poll_ms, do: env_int("POLL_MS", 1000)
-
-  @spec join_window_s() :: integer()
-  def join_window_s, do: env_int("JOIN_WINDOW_S", 120)
 
   @doc "Raw `WATCH_DIR` (colon-separated specs); parse with `WatchDir.parse_specs/1`."
   @spec watch_dir() :: String.t()
@@ -39,18 +32,6 @@ defmodule Claudeview.Config do
   @doc "Markdown file seeded into an empty watch dir on first run, or nil when unset."
   @spec seed() :: String.t() | nil
   def seed, do: System.get_env("CLAUDEVIEW_SEED")
-
-  @doc """
-  Tab-name pattern whose rapid rewrites are joined below the previous write rather
-  than replacing it. Defaults to the `~summary` tab; override with `JOIN_PATTERN`.
-  """
-  @spec join_pattern() :: Regex.t()
-  def join_pattern do
-    case System.get_env("JOIN_PATTERN") do
-      nil -> @default_join_pattern
-      source -> Regex.compile!(source)
-    end
-  end
 
   @spec env_int(String.t(), integer()) :: integer()
   defp env_int(name, default) do
