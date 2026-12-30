@@ -1,13 +1,22 @@
+var CHECKBOX = "input[type=checkbox]";
+var untick = function (html) { return html.replaceAll(' checked=""', ""); };
+
 // Renders a server-produced HTML string. Elm sets `docName` (which document)
 // and `content` (its HTML). The element remembers each document's scroll
 // position for the life of the page, so switching tabs and coming back lands
 // you where you left off. Positions live in a per-instance Map; because Elm
 // reuses this one element across every switch, the Map survives with it.
+//
+// A click on a checkbox is sent to the server, which ticks it in the document's file.
 customElements.define("raw-html", class extends HTMLElement {
   constructor() {
     super();
     this._scrolls = new Map();   // doc name -> scrollTop, this session only
     this._doc = null;
+    this._sending = Promise.resolve();   // the ticks so far, sent one at a time
+    this.addEventListener("change", (event) => {
+      if (event.target.dataset.task) this._sendTick(event.target);
+    });
     // Continuously record the displayed document's position, so the outgoing
     // one is already saved by the time we switch away, and tell Elm whether we
     // are at the top so it can auto-pin the reader off the top.
@@ -23,6 +32,39 @@ customElements.define("raw-html", class extends HTMLElement {
     if (app && app.ports.scrollState) app.ports.scrollState.send(this.scrollTop <= 8);
   }
 
+  // The box already shows the click. When the server refuses (the document changed
+  // under us) or is gone, go back to what the file last said and ask for news.
+  _sendTick(box) {
+    const body = JSON.stringify({
+      document: this._doc, task: box.dataset.task, checked: box.checked
+    });
+    this._sending = this._sending
+      .then(() => fetch("/tick", { method: "POST", body }))
+      .then((response) => { if (!response.ok) throw new Error(response.status); })
+      .catch(() => {
+        this._showTicks(this._content);
+        app.ports.sseMessage.send("changed");
+      });
+  }
+
+  _showTicks(html) {
+    const wanted = document.createElement("template");
+    wanted.innerHTML = html;
+    const boxes = this.querySelectorAll(CHECKBOX);
+    wanted.content.querySelectorAll(CHECKBOX).forEach((box, i) => {
+      boxes[i].checked = box.checked;
+    });
+  }
+
+  // Replacing the page would take the keyboard focus and any selected text with it,
+  // so when only ticks changed, change only those.
+  _show(html) {
+    const ticksOnly = this._nextDoc === this._doc && untick(html) === untick(this._content);
+    this._content = html;
+    if (ticksOnly) this._showTicks(html);
+    else this.innerHTML = html;
+  }
+
   set docName(value) { this._nextDoc = value; this._schedule(); }
   set content(value) { this._nextHtml = value; this._schedule(); }
   get content() { return this._content; }
@@ -34,10 +76,7 @@ customElements.define("raw-html", class extends HTMLElement {
     this._queued = true;
     queueMicrotask(() => {
       this._queued = false;
-      if (this._nextHtml !== this._content) {
-        this._content = this._nextHtml;
-        this.innerHTML = this._content;
-      }
+      if (this._nextHtml !== this._content) this._show(this._nextHtml);
       // Restore only on a real switch; a same-doc content update (an SSE
       // rewrite of the doc you're reading) keeps its position, not top.
       if (this._nextDoc !== this._doc) {
