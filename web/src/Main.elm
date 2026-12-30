@@ -95,11 +95,12 @@ type alias Model =
 
 
 {-| The flag is the theme JS resolved before first paint ("light" or "dark").
+Nothing is fetched here: the server pings as soon as the event stream connects.
 -}
 init : String -> ( Model, Cmd Msg )
 init theme =
     ( { tabs = [], focus = Nothing, watching = [], connected = False, theme = theme, openGroup = Nothing, now = 0, pin = FollowScroll, atTop = True, alerts = Set.empty, starred = Set.empty, pendingClear = False, loaded = False }
-    , Cmd.batch [ fetchContent, Task.perform Tick Time.now ]
+    , Task.perform Tick Time.now
     )
 
 
@@ -237,7 +238,7 @@ update msg model =
 
         ConfirmClear ->
             -- Second click: send the stale list for deletion and disarm. The server
-            -- removes the files; the watcher's next poll refreshes every viewer.
+            -- removes the files and pings every viewer.
             ( { model | pendingClear = False }, clearOld (currentStale model) )
 
         CancelClear ->
@@ -245,9 +246,9 @@ update msg model =
             ( { model | pendingClear = False }, Cmd.none )
 
         GotCleared _ ->
-            -- Refresh at once rather than wait for the poll's SSE ping; a failed
-            -- request simply leaves the content as the next fetch finds it.
-            ( model, fetchContent )
+            -- Nothing to do: the server drops the deleted documents before it
+            -- answers, and that raises a ping like any other change.
+            ( model, Cmd.none )
 
         Scrolled top ->
             ( { model | atTop = top }, Cmd.none )
@@ -356,7 +357,7 @@ fetchContent =
 
 
 {-| Ask the server to delete the given stale documents. The response carries nothing
-we need — a follow-up `fetchContent` shows the result.
+we need — the ping that follows shows the result.
 -}
 clearOld : List String -> Cmd Msg
 clearOld names =
