@@ -144,7 +144,15 @@
     // arrives then may be dropped — the keep-alive holds the connection open, so
     // no reconnect re-syncs it and the view goes stale. Treat re-activation as a
     // sync point: clear any tab marker and replay the "changed" nudge Elm acts on.
-    var onActivate = function () { clearTab(); app.ports.sseMessage.send("changed"); };
+    // Switching browser tabs raises both events below at once; one sync is enough.
+    var justSynced = false;
+    var onActivate = function () {
+      clearTab();
+      if (justSynced) return;
+      justSynced = true;
+      setTimeout(function () { justSynced = false; }, 500);
+      app.ports.sseMessage.send("changed");
+    };
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") onActivate();
     });

@@ -157,7 +157,7 @@ update msg model =
         GotContent (Ok content) ->
             let
                 updated =
-                    if isPinned model then
+                    if isPinned model || not (hasFreshContent model content) then
                         holdInPlace model content
 
                     else
@@ -165,9 +165,12 @@ update msg model =
             in
             -- Mark the browser tab on a real change, but never for the first
             -- snapshot — that is the page establishing its baseline, not news.
-            -- A content change may shift what counts as stale, so disarm any
+            -- A content change may shift what counts as stale, so it disarms any
             -- pending "Clear old" rather than let it fire against a stale count.
-            ( { updated | loaded = True, pendingClear = False }
+            ( { updated
+                | loaded = True
+                , pendingClear = model.pendingClear && content.tabs == model.tabs
+              }
             , if model.loaded && hasFreshContent model content then
                 notifyUpdate ()
 
@@ -246,15 +249,16 @@ update msg model =
             ( { model | atTop = top }, Cmd.none )
 
 
-{-| A content refresh while pinned: hold our focus and scroll, but take the new
-tab list and dot any group that gained content behind the pin.
+{-| A content refresh while pinned, or one that brought nothing new: hold our focus
+and scroll, but take the tab list and dot any group that gained content behind the
+pin.
 -}
 holdInPlace : Model -> Content -> Model
 holdInPlace model content =
     { model | tabs = content.tabs, watching = content.watching, alerts = markAlerts model content }
 
 
-{-| A content refresh while unpinned: adopt the server's focus (newest-modified)
+{-| A refresh with new content while unpinned: adopt the server's focus (newest-modified)
 and clear that group's dot.
 -}
 adoptFocus : Model -> Content -> Model
@@ -281,8 +285,8 @@ freshTabs prev new =
 
 
 {-| Fold the groups that gained content since our last snapshot into the alert
-set: a fresh tab that is not the doc on screen. Only ever called while pinned, so
-the first load never raises a dot.
+set: a fresh tab that is not the doc on screen. Fresh content only gets here while
+pinned, so the first load never raises a dot.
 -}
 markAlerts : Model -> Content -> Set String
 markAlerts model content =
