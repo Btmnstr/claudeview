@@ -857,7 +857,8 @@ caretButton key =
 
 
 {-| The dropdown listing a group's documents newest-first, with the way to remove
-them all below.
+them all below. `<group-menu>` is a custom element (see viewer.js) that keeps itself
+inside the window, which takes measurements Elm's view cannot make.
 -}
 groupMenu : Model -> Group -> Html Msg
 groupMenu model group =
@@ -865,7 +866,8 @@ groupMenu model group =
         showBranch =
             groupSpansMultipleBranches group
     in
-    div [ class "tab-menu" ]
+    node "group-menu"
+        [ class "tab-menu" ]
         [ div [ class "tab-menu-list" ]
             (List.map (menuItem model.now model.starred showBranch) group.tabs)
         , groupRemoval model group

@@ -208,9 +208,11 @@ html, body {
   background: #d99e12;
 }
 
-/* Tab strip */
+/* Tab strip. Clipped sideways because a menu is laid out once before it moves inside
+   the window: the scrollbars it would raise by then can wrap the strip differently. */
 
 .tabs {
+  overflow-x: clip;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -296,8 +298,8 @@ html, body {
   left: 0;
   z-index: 20;
   margin-top: 4px;
-  min-width: 320px;
-  max-width: 420px;
+  min-width: min(320px, 100vw - 32px);
+  max-width: min(420px, 100vw - 32px);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;

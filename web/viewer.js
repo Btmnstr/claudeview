@@ -90,6 +90,25 @@ customElements.define("raw-html", class extends HTMLElement {
   }
 });
 
+// The dropdown of a tab group. It opens at its group's left edge, and moves left
+// by as much as it takes to stay inside the window.
+var WINDOW_MARGIN = 16;   // the tab bar's own side padding
+customElements.define("group-menu", class extends HTMLElement {
+  connectedCallback() {
+    this._resizes = new ResizeObserver(() => this._keepInWindow());
+    this._resizes.observe(this);
+    this._resizes.observe(document.documentElement);
+  }
+
+  disconnectedCallback() { this._resizes.disconnect(); }
+
+  _keepInWindow() {
+    const groupLeft = this.parentElement.getBoundingClientRect().left;
+    const room = document.documentElement.clientWidth - WINDOW_MARGIN - groupLeft;
+    this.style.left = Math.min(0, room - this.offsetWidth) + "px";
+  }
+});
+
 // The documents starred in this browser. Elm refuses to start on a flag of the
 // wrong shape, so a damaged value has to read as no stars, not as a blank page.
 var STARRED = "claudeview-starred";
