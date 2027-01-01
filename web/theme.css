@@ -79,31 +79,52 @@ html, body {
   height: 100vh;
 }
 
-/* Header: what the server is watching + connection status + theme toggle */
+/* Header: the document on screen + connection status + theme toggle. The equal outer
+   columns centre the title; a long one takes their spare width before it is cut. */
 
 .header {
-  position: relative;   /* anchors the absolutely-centred document title */
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 6px 14px;
   padding: 10px 16px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
   font-size: 0.8em;
 }
 
-/* The document currently on screen, centred independently of the side groups so
-   uneven left/right widths never shift it off-centre. */
+.header .doc-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.3;
+}
+
 .header .doc-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: 40%;
-  color: var(--muted);
-  font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.header .title,
+.header .origin {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.header .title {
+  font-weight: 600;
+}
+
+/* Keeps its line when empty (the plan tab), so the tabs below do not jump. */
+.header .origin {
+  min-height: 1.3em;
+  color: var(--muted);
+  font-size: 0.8em;
 }
 
 .header .brand {
@@ -111,16 +132,31 @@ html, body {
   color: var(--fg);
 }
 
-.header .watching {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  overflow: hidden;
-  text-overflow: ellipsis;
+.header .controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
   white-space: nowrap;
 }
 
+/* Too narrow for one row: the document moves below, and the controls may wrap. */
+@media (max-width: 700px) {
+  .header {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .header .doc-heading {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .header .controls {
+    flex-wrap: wrap;
+  }
+}
+
 .header .status {
-  margin-left: auto;
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 999px;

@@ -15,8 +15,8 @@ case-insensitively; the branch moves into the dropdown labels (shown only when a
 repo spans more than one). A name with no `~` falls back to the older rule (the
 segment before the first `-`) so pre-`~` tabs still group.
 
-A slim header shows what the server is watching, the document on screen, and
-whether the live connection is up, so an empty screen still tells you where to look.
+A slim header shows the document on screen and whether the live connection is up;
+what the server is watching is that connection's tooltip.
 
 -}
 
@@ -491,6 +491,44 @@ branchPart name =
             ""
 
 
+{-| The document part as a title to read, `nuc-setup` as "Nuc setup". Unlike `docPart`
+it keeps every word of a legacy name after its group.
+-}
+readableTitle : String -> String
+readableTitle name =
+    splitName name
+        |> List.drop (List.length (originParts name))
+        |> String.join " "
+        |> String.replace "-" " "
+        |> String.replace "_" " "
+        |> capitalize
+
+
+{-| What a document belongs to: its repo and branch. They are identifiers, so they
+are shown exactly as they are.
+-}
+originParts : String -> List String
+originParts name =
+    let
+        parts =
+            splitName name
+
+        beforeDocument =
+            List.length parts - 1
+    in
+    if String.contains "~" name then
+        List.take beforeDocument parts
+
+    else
+        -- A legacy name marks only where its group ends.
+        List.take (min 1 beforeDocument) parts
+
+
+capitalize : String -> String
+capitalize words =
+    String.toUpper (String.left 1 words) ++ String.dropLeft 1 words
+
+
 {-| The grouping identity: the session part, lowercased so one project written in
 different cases (`simnavlog` vs `SimNavLog`) folds into a single group.
 -}
@@ -738,15 +776,29 @@ header : Model -> Html Msg
 header model =
     div [ class "header" ]
         [ span [ class "brand" ] [ text "ClaudeView" ]
-        , span [ class "watching" ] [ text (watchingLabel model.watching) ]
-        , span [ class "doc-title" ] [ text (Maybe.withDefault "" model.focus) ]
-        , span
-            [ classList [ ( "status", True ), ( "live", model.connected ) ] ]
-            [ text (statusLabel model.connected) ]
-        , clearButton model
-        , button [ class "theme-toggle", onClick ToggleTheme ]
-            [ text (themeToggleLabel model.theme) ]
+        , div [ class "doc-heading" ]
+            (focusedTab model |> Maybe.map docHeading |> Maybe.withDefault [])
+        , div [ class "controls" ]
+            [ span
+                [ classList [ ( "status", True ), ( "live", model.connected ) ]
+                , title (watchingLabel model.watching)
+                ]
+                [ text (statusLabel model.connected) ]
+            , clearButton model
+            , button [ class "theme-toggle", onClick ToggleTheme ]
+                [ text (themeToggleLabel model.theme) ]
+            ]
         ]
+
+
+{-| The document on screen: its title, above the group and branch it belongs to.
+-}
+docHeading : Tab -> List (Html Msg)
+docHeading tab =
+    [ div [ class "doc-title" ]
+        [ span [ class "title" ] [ text (readableTitle tab.name) ] ]
+    , div [ class "origin" ] [ text (String.join " · " (originParts tab.name)) ]
+    ]
 
 
 {-| "Clear old" prunes every group at once. It hides entirely when there is nothing
@@ -789,10 +841,10 @@ watchingLabel : List String -> String
 watchingLabel dirs =
     case dirs of
         [] ->
-            "watching: (unknown)"
+            "Watching: (unknown)"
 
         _ ->
-            "watching: " ++ String.join ", " dirs
+            "Watching: " ++ String.join ", " dirs
 
 
 statusLabel : Bool -> String

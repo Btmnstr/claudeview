@@ -99,8 +99,8 @@ That script needs a Chromium-family browser (`google-chrome`, `chromium`,
 `--window-position` to land it on the right monitor — neither of which Firefox
 offers. See [Placing the window](docs/GUIDE.md#placing-the-window).
 
-The viewer's header shows which directory it is watching and whether the live
-connection is up. Prove it works without Claude:
+The viewer's header shows whether the live connection is up; hover over it to see
+which directories are watched. Prove it works without Claude:
 
 ```sh
 echo "# Hello" > ~/.claudeview/scratch.md            # a 'scratch' tab appears
