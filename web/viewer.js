@@ -109,6 +109,51 @@ customElements.define("group-menu", class extends HTMLElement {
   }
 });
 
+// The browser offers its clipboard only over HTTPS or on localhost. Elsewhere, such
+// as a viewer on another machine, the older way is to copy a selection.
+var copyText = async function (text) {
+  if (navigator.clipboard) return navigator.clipboard.writeText(text);
+  const focused = document.activeElement;
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.style.position = "fixed";   // in view already, so selecting it scrolls nothing
+  document.body.append(field);
+  field.select();
+  const copied = document.execCommand("copy");
+  field.remove();
+  focused.focus();
+  if (!copied) throw new Error("the browser refused to copy");
+};
+
+// Copies `text`, which Elm sets, when the button inside it is clicked. How that went
+// shows for a moment as `data-result`, which theme.css turns into the button's icon.
+var RESULT_MS = 1500;
+customElements.define("copy-button", class extends HTMLElement {
+  constructor() {
+    super();
+    this.addEventListener("click", () => {
+      const text = this._text;
+      copyText(text).then(() => "copied", () => "failed").then((result) => {
+        if (text === this._text) this._show(result);
+      });
+    });
+  }
+
+  // Another document's path: the result shown is no longer about this one.
+  set text(value) { this._text = value; this._clear(); }
+
+  _show(result) {
+    this._clear();
+    this.dataset.result = result;
+    this._timer = setTimeout(() => this._clear(), RESULT_MS);
+  }
+
+  _clear() {
+    clearTimeout(this._timer);
+    delete this.dataset.result;
+  }
+});
+
 // The documents starred in this browser. Elm refuses to start on a flag of the
 // wrong shape, so a damaged value has to read as no stars, not as a blank page.
 var STARRED = "claudeview-starred";

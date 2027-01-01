@@ -209,6 +209,17 @@ watched directory is best treated as a scratch of temporary copies (see the next
 section), so this is how you lift a plan or review out of it and keep it somewhere
 permanent.
 
+### Copying a document's path
+
+The button beside the title in the header copies the **full path** of the document's
+file, to paste into a prompt, a terminal or an editor; hover over it to see the path.
+On the `plan` tab it is the plan file now on screen. The title itself is only for
+reading: `nuc-setup` becomes "Nuc setup", above its repo and branch.
+
+The path is the one the server knows, so a container must have the directory mounted
+where the host has it, as `docker-compose.yml` does. A directory mounted at `/content`
+or `/plans` has no useful path: there the button copies only the file name.
+
 ### Clearing old documents
 
 The tabs in the viewer are **temporary copies**: the hook and your `Write`s drop

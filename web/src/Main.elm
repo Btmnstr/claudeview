@@ -76,7 +76,7 @@ port scrollState : (Bool -> msg) -> Sub msg
 
 
 type alias Tab =
-    { name : String, html : String, mtime : Int }
+    { name : String, path : String, html : String, mtime : Int }
 
 
 {-| How the reading pane decides to hold still on a content change. `FollowScroll`
@@ -423,8 +423,9 @@ decoder =
 
 tabDecoder : D.Decoder Tab
 tabDecoder =
-    D.map3 Tab
+    D.map4 Tab
         (D.field "name" D.string)
+        (D.field "path" D.string)
         (D.field "html" D.string)
         (D.field "mtime" D.int)
 
@@ -796,9 +797,21 @@ header model =
 docHeading : Tab -> List (Html Msg)
 docHeading tab =
     [ div [ class "doc-title" ]
-        [ span [ class "title" ] [ text (readableTitle tab.name) ] ]
+        [ span [ class "title" ] [ text (readableTitle tab.name) ]
+        , copyButton tab.path
+        ]
     , div [ class "origin" ] [ text (String.join " · " (originParts tab.name)) ]
     ]
+
+
+{-| Copies the path of the document's file. `<copy-button>` is a custom element (see
+viewer.js): it does the copying, and shows for a moment how that went.
+-}
+copyButton : String -> Html Msg
+copyButton path =
+    node "copy-button"
+        [ property "text" (E.string path) ]
+        [ button [ class "copy", title ("Copy " ++ path) ] [] ]
 
 
 {-| "Clear old" prunes every group at once. It hides entirely when there is nothing
