@@ -21,6 +21,8 @@ defmodule Claudeview.RouterTest do
     %{content: content, plans: plans, secret: Path.join(tmp, "secret.md")}
   end
 
+  @path "/home/me/docs/doc.md"
+
   @odd_names ["my notes", "issue #1", "why?", "på svenska", ~s(a "quoted" name)]
 
   defp encode(name), do: URI.encode(name, &URI.char_unreserved?/1)
@@ -37,8 +39,8 @@ defmodule Claudeview.RouterTest do
 
   test "GET /content lists the tabs and focuses the newest", %{plans: plans} do
     # Far-future mtimes, so these outrank whatever other tests left in the Store.
-    Store.put("route~main~older", "<p>older</p>", 9_000_000_001)
-    Store.put("route~main~newer", "<p>newer</p>", 9_000_000_002)
+    Store.put("route~main~older", @path, "<p>older</p>", 9_000_000_001)
+    Store.put("route~main~newer", @path, "<p>newer</p>", 9_000_000_002)
 
     on_exit(fn -> Enum.each(["route~main~older", "route~main~newer"], &Store.drop/1) end)
 
@@ -48,9 +50,12 @@ defmodule Claudeview.RouterTest do
     assert conn.status == 200
     assert body["focus"] == "route~main~newer"
 
-    assert %{"name" => "route~main~newer", "html" => "<p>newer</p>", "mtime" => 9_000_000_002} in body[
-             "tabs"
-           ]
+    assert List.last(body["tabs"]) == %{
+             "name" => "route~main~newer",
+             "path" => @path,
+             "html" => "<p>newer</p>",
+             "mtime" => 9_000_000_002
+           }
 
     assert List.last(body["watching"]) == "#{plans} (plan tab)"
   end

@@ -6,6 +6,7 @@ defmodule Claudeview.EventsTest do
   alias Claudeview.Store
 
   @tab "events~main~doc"
+  @path "/home/me/docs/events~main~doc.md"
 
   # Longer than the stream waits to merge a burst, so silence means it is done.
   @quiet_ms 400
@@ -26,13 +27,13 @@ defmodule Claudeview.EventsTest do
 
     # Spaced like documents that take a moment each to render.
     for n <- 1..5 do
-      Store.put(@tab, "version #{n}", n)
+      Store.put(@tab, @path, "version #{n}", n)
       Process.sleep(15)
     end
 
     assert pings(read_until_quiet(stream)) == 1
 
-    Store.put(@tab, "version 6", 6)
+    Store.put(@tab, @path, "version 6", 6)
     assert pings(read_until_quiet(stream)) == 1
   end
 

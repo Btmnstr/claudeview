@@ -61,7 +61,7 @@ defmodule Claudeview.Watcher do
     current = Map.new(WatchDir.documents(state.dir))
 
     for {path, {mtime, _size} = stamp} <- current, Map.get(state.seen, path) != stamp do
-      Claudeview.Store.put(tab_name(path), Claudeview.Render.to_html(path), mtime)
+      Claudeview.Store.put(tab_name(path), path, Claudeview.Render.to_html(path), mtime)
     end
 
     for {path, _} <- state.seen, not Map.has_key?(current, path) do
@@ -82,7 +82,7 @@ defmodule Claudeview.Watcher do
 
       {path, {mtime, _size} = stamp} ->
         if Map.get(state.seen, path) != stamp do
-          Claudeview.Store.put(state.tab, Claudeview.Render.to_html(path), mtime)
+          Claudeview.Store.put(state.tab, path, Claudeview.Render.to_html(path), mtime)
         end
 
         %{path => stamp}

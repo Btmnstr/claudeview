@@ -74,7 +74,9 @@ defmodule Claudeview.Router do
   get "/content" do
     tabs =
       Store.snapshot()
-      |> Enum.map(fn {name, t} -> %{name: name, html: t.html, mtime: t.mtime} end)
+      |> Enum.map(fn {name, t} ->
+        %{name: name, path: WatchDir.usable_path(t.path), html: t.html, mtime: t.mtime}
+      end)
       |> Enum.sort_by(& &1.mtime)
 
     focus =
@@ -247,7 +249,7 @@ defmodule Claudeview.Router do
   defp tick(conn, name, path, task, checked?) do
     case TaskList.tick(path, task, checked?) do
       :ok ->
-        Store.put(name, Render.to_html(path), File.stat!(path, time: :posix).mtime)
+        Store.put(name, path, Render.to_html(path), File.stat!(path, time: :posix).mtime)
         send_resp(conn, 204, "")
 
       {:error, :malformed} ->

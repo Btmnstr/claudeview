@@ -2,7 +2,8 @@ defmodule Claudeview.Store do
   @moduledoc """
   Holds the rendered content of every tab and the set of SSE subscribers.
 
-  A tab is `%{html: String.t(), mtime: integer()}` keyed by name. Any change
+  A tab is keyed by name, and keeps the path of the file it was rendered from: a
+  collapsed tab's name does not tell which file is on screen. Any change
   broadcasts `:changed` to every subscribed process, which is all the viewer
   needs to know it should re-fetch `/content`.
 
@@ -15,17 +16,19 @@ defmodule Claudeview.Store do
 
   alias Claudeview.TaskList
 
-  @typedoc "A rendered tab: its HTML and the file's mtime when that was last news."
-  @type tab :: %{html: String.t(), mtime: integer()}
+  @typedoc "A rendered tab: its file, its HTML and the file's mtime when that was last news."
+  @type tab :: %{path: Path.t(), html: String.t(), mtime: integer()}
 
   # Public API
 
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
-  @doc "Store `html` (rendered from a file of the given `mtime`) under tab `tab`."
-  @spec put(String.t(), String.t(), integer()) :: :ok
-  def put(tab, html, mtime), do: GenServer.cast(__MODULE__, {:put, tab, html, mtime})
+  @doc "Store `html` (rendered from the file at `path`, of the given `mtime`) under tab `tab`."
+  @spec put(String.t(), Path.t(), String.t(), integer()) :: :ok
+  def put(tab, path, html, mtime) do
+    GenServer.cast(__MODULE__, {:put, tab, path, html, mtime})
+  end
 
   @doc "Forget a tab whose file has vanished."
   @spec drop(String.t()) :: :ok
@@ -45,8 +48,8 @@ defmodule Claudeview.Store do
   def init(_opts), do: {:ok, %{tabs: %{}, subs: MapSet.new()}}
 
   @impl true
-  def handle_cast({:put, tab, html, mtime}, state) do
-    new = %{html: html, mtime: news_mtime(state.tabs[tab], html, mtime)}
+  def handle_cast({:put, tab, path, html, mtime}, state) do
+    new = %{path: path, html: html, mtime: news_mtime(state.tabs[tab], html, mtime)}
     {:noreply, update_tabs(state, Map.put(state.tabs, tab, new))}
   end
 

@@ -407,7 +407,7 @@ Set on the viewer machine, for `bin/claudeview-open`:
 | `GET` | `/` | The Elm viewer. |
 | `GET` | `/assets/<name>` | Static assets (`elm.js`, `theme.css`, webfonts). |
 | `GET` | `/events` | SSE stream; emits `data: changed` when content changes, once per burst (and once on connect). |
-| `GET` | `/content` | JSON snapshot: `{tabs: [{name, html, mtime}], focus, watching: [dir, …]}`. `mtime` is when the document last had new content; ticks do not count. |
+| `GET` | `/content` | JSON snapshot: `{tabs: [{name, path, html, mtime}], focus, watching: [dir, …]}`. `path` is the document's file: the full path, or only its name when the directory is the container's own `/content` or `/plans`. `mtime` is when the document last had new content; ticks do not count. |
 | `GET` | `/media/<name>` | An image file from the first `WATCH_DIR` directory that holds it, for Markdown `![alt](name.png)`. |
 | `GET` | `/download/<name>` | The tab's raw Markdown, as a file download (`Content-Disposition: attachment`). |
 | `POST` | `/push?tab=<name>` | Write the request body to `<name>.md` in the first directory of `WATCH_DIR`; characters outside `A-Z a-z 0-9 _ . ~ -` become `_`. |

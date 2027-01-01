@@ -11,6 +11,10 @@ defmodule Claudeview.WatchDir do
 
   alias Claudeview.Config
 
+  # Where the image, and compose files older than the host-path mounts, put the
+  # directories. These paths exist only inside the container.
+  @container_roots ["content", "plans"]
+
   @type spec :: {Path.t(), String.t() | nil}
 
   @typedoc """
@@ -91,6 +95,18 @@ defmodule Claudeview.WatchDir do
       {dir, nil} -> dir
       {dir, tab} -> "#{dir} (#{tab} tab)"
     end)
+  end
+
+  @doc """
+  What to call the document at `path` when its reader wants the file: the full path,
+  or only the file name when the path exists just inside the container.
+  """
+  @spec usable_path(Path.t()) :: String.t()
+  def usable_path(path) do
+    case Path.split(path) do
+      ["/", root | _] when root in @container_roots -> Path.basename(path)
+      _ -> path
+    end
   end
 
   @doc "The first file called `name` in any watched directory, or nil."

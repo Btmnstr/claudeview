@@ -79,10 +79,13 @@ defmodule Claudeview.WatcherTest do
 
     tabs = Store.snapshot()
     assert tabs[tab].html =~ "new plan"
+    assert tabs[tab].path == newest
     refute Map.has_key?(tabs, "old")
 
     File.rm!(newest)
-    assert poll(watcher)[tab].html =~ "old plan"
+    tabs = poll(watcher)
+    assert tabs[tab].html =~ "old plan"
+    assert tabs[tab].path == Path.join(dir, "old.md")
 
     File.rm!(Path.join(dir, "old.md"))
     refute Map.has_key?(poll(watcher), tab)

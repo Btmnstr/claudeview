@@ -26,6 +26,12 @@ defmodule Claudeview.WatchDirTest do
              [{Path.join(File.cwd!(), "docs"), nil}, {Path.join(File.cwd!(), "plans"), "plan"}]
   end
 
+  test "usable_path/1 leaves out a directory that exists only in the container" do
+    assert WatchDir.usable_path("/home/me/content/a~b~doc.md") == "/home/me/content/a~b~doc.md"
+    assert WatchDir.usable_path("/content/a~b~doc.md") == "a~b~doc.md"
+    assert WatchDir.usable_path("/plans/some-plan.md") == "some-plan.md"
+  end
+
   test "labels/0 gives each directory's path, and the tab of a collapsed one" do
     put_env("WATCH_DIR", "/home/me/plans=plan:/home/me/docs")
     assert WatchDir.labels() == ["/home/me/plans (plan tab)", "/home/me/docs"]
