@@ -73,8 +73,8 @@ In plan mode the harness lets Claude write **only** the current plan file
 (`~/.claude/plans/<slug>.md`); a `Write` to `~/.claudeview/` is denied. But that
 plan file is built incrementally and naturally goes findings → final plan — so
 point the viewer at the plans directory, collapsed to a single `plan` tab that
-tracks the newest file (`docker-compose.yml` mounts `~/.claude/plans` and sets
-`WATCH_DIR=/content:/plans=plan`; see [Configuration](#configuration)). Then add
+tracks the newest file (`docker-compose.yml` mounts `~/.claude/plans` and adds it to
+`WATCH_DIR` as `…/.claude/plans=plan`; see [Configuration](#configuration)). Then add
 to `~/.claude/CLAUDE.md`:
 
 > During plan mode the harness lets you write only the designated plan file. Treat
@@ -338,7 +338,7 @@ Nothing here is local-only:
 2. Point `WATCH_DIR` at an NFS-mounted content path
    (`WATCH_DIR=/mnt/nfs/claudeview`). mtime polling works over NFS by design.
    `WATCH_DIR` is colon-separated, so a local directory and an NFS mount (or the
-   plan-mode `plan` tab) coexist — e.g. `WATCH_DIR=/mnt/nfs/claudeview:/content`.
+   plan-mode `plan` tab) coexist — e.g. `WATCH_DIR=/mnt/nfs/claudeview:/home/me/.claudeview`.
 3. On the Claude Code host, set `CLAUDEVIEW_URL=http://homelab:4790` so hooks
    `POST` over the network — **or** write straight to the NFS mount with
    `CLAUDEVIEW_DIR`. Both feed the same watcher.
@@ -373,8 +373,7 @@ Server environment variables:
 | `CLAUDEVIEW_HOST_PORT` | `4790` | Host port `docker compose` publishes the viewer on. |
 | `CLAUDEVIEW_BIND` | `127.0.0.1` | Host address the port is published on. `0.0.0.0` lets other machines connect; see [Who can connect](#who-can-connect). |
 | `CLAUDEVIEW_USER` | `1000:1000` | `uid:gid` the container runs as. Must be able to write to `~/.claudeview` and read `~/.claude/plans`; set it to `$(id -u):$(id -g)`, for instance in an `.env` file beside `docker-compose.yml`. |
-| `WATCH_DIR` | `content` | Directories the watcher polls, colon-separated. Each entry is `DIR` (one tab per file) or `DIR=TAB` (the directory collapsed to a single `TAB` tracking its newest file). `POST /push` writes to the first directory. Compose sets it to `/content:/plans=plan` — `~/.claudeview` plus a collapsed `plan` tab from `~/.claude/plans`. |
-| `CLAUDEVIEW_LABEL` | value of `WATCH_DIR` | Host-facing path shown in the viewer's header for the first plain directory (the container only sees `/content`). |
+| `WATCH_DIR` | `content` | Directories the watcher polls, colon-separated. Each entry is `DIR` (one tab per file) or `DIR=TAB` (the directory collapsed to a single `TAB` tracking its newest file). `POST /push` writes to the first directory. Compose sets it to `~/.claudeview` plus a collapsed `plan` tab from `~/.claude/plans`. In a container, mount each directory at the path it has on the host: these are the paths the viewer shows. |
 | `POLL_MS` | `1000` | Poll interval in milliseconds. |
 | `WEB_DIR` | `priv/web` | Where `index.html` / `elm.js` / `theme.js` / `viewer.js` / `theme.css` / webfonts are served from. |
 | `CLAUDEVIEW_SEED` | *(unset locally; `/app/priv/welcome.md` in the image)* | A Markdown file copied into a per-file watch dir when it holds no `*.md` yet, so a fresh server greets you with the setup guide. Never overwrites existing content; reappears only if you empty the directory again. |

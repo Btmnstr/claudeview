@@ -26,7 +26,8 @@ defmodule Claudeview.WatchDir do
 
   @doc """
   Parse a colon-separated `WATCH_DIR` into specs. Each entry is `DIR` (one tab per
-  file) or `DIR=TAB` (the directory collapsed to a single tab).
+  file) or `DIR=TAB` (the directory collapsed to a single tab). A relative `DIR` is
+  made absolute, so that every path derived from it can be used elsewhere.
   """
   @spec parse_specs(String.t()) :: [spec()]
   def parse_specs(watch_dir) do
@@ -34,8 +35,8 @@ defmodule Claudeview.WatchDir do
     |> String.split(":", trim: true)
     |> Enum.map(fn entry ->
       case String.split(entry, "=", parts: 2) do
-        [dir] -> {dir, nil}
-        [dir, tab] -> {dir, tab}
+        [dir] -> {Path.expand(dir), nil}
+        [dir, tab] -> {Path.expand(dir), tab}
       end
     end)
   end
@@ -81,19 +82,14 @@ defmodule Claudeview.WatchDir do
   end
 
   @doc """
-  Host-facing description of each watched directory, for the viewer's header. The
-  container only knows `/content`, so `CLAUDEVIEW_LABEL` names the first plain
-  directory; a collapsed one shows "<tab> tab" instead of its opaque path.
+  Each watched directory as the viewer's header describes it: its path, and for a
+  collapsed one the tab it feeds.
   """
   @spec labels() :: [String.t()]
   def labels do
-    specs = specs()
-    labelled = Enum.find(specs, fn {_dir, tab} -> is_nil(tab) end)
-
-    Enum.map(specs, fn
-      ^labelled -> Config.label() || elem(labelled, 0)
+    Enum.map(specs(), fn
       {dir, nil} -> dir
-      {_dir, tab} -> "#{tab} tab"
+      {dir, tab} -> "#{dir} (#{tab} tab)"
     end)
   end
 

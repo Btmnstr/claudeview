@@ -14,23 +14,23 @@ services:
       # Host port is overridable; 4790 avoids the common 3000/4000 collisions.
       - "${CLAUDEVIEW_BIND:-127.0.0.1}:${CLAUDEVIEW_HOST_PORT:-4790}:4790"
     volumes:
+      # Both directories are mounted at the path they have on the host, so the paths
+      # the server knows are the ones you can use; the viewer's copy button relies on it.
+      #
       # Shared with the hook's default. Resolved once at `up` time; persists
       # across reboots (unlike /tmp), so it stays owned by you, not root.
-      - "${HOME}/.claudeview:/content"
+      - "${HOME}/.claudeview:${HOME}/.claudeview"
       # Claude Code's plan-mode files. In plan mode the only file the harness
       # lets Claude write is the current plan, so collapsing this dir to a single
       # `plan` tab (see WATCH_DIR) streams findings, then the final plan, live.
-      - "${HOME}/.claude/plans:/plans:ro"
+      - "${HOME}/.claude/plans:${HOME}/.claude/plans:ro"
       # Live-serve the stylesheet from the host so CSS edits show on a browser
       # refresh — no image rebuild. A single-file mount, not the whole web/ dir,
       # which would shadow the image's compiled elm.js.
       - "./web/theme.css:/app/priv/web/theme.css:ro"
     environment:
-      # Colon-separated; `/plans=plan` collapses the plan-mode dir to one `plan` tab.
-      WATCH_DIR: /content:/plans=plan
-      # Host-facing path shown in the viewer's header (the container only ever
-      # sees /content, which is meaningless to a human).
-      CLAUDEVIEW_LABEL: "${HOME}/.claudeview"
+      # Colon-separated; `=plan` collapses the plan-mode dir to one `plan` tab.
+      WATCH_DIR: "${HOME}/.claudeview:${HOME}/.claude/plans=plan"
       PORT: "4790"
       POLL_MS: "1000"
     restart: unless-stopped

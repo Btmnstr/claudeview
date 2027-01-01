@@ -25,10 +25,6 @@ defmodule Claudeview.Config do
   @spec web_dir() :: String.t()
   def web_dir, do: System.get_env("WEB_DIR", @default_web_dir)
 
-  @doc "Host-facing label for the first plain watch dir, or nil (the container only sees `/content`)."
-  @spec label() :: String.t() | nil
-  def label, do: System.get_env("CLAUDEVIEW_LABEL")
-
   @doc "Markdown file seeded into an empty watch dir on first run, or nil when unset."
   @spec seed() :: String.t() | nil
   def seed, do: System.get_env("CLAUDEVIEW_SEED")

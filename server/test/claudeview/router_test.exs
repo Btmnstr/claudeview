@@ -35,7 +35,7 @@ defmodule Claudeview.RouterTest do
     method |> conn(path, body) |> Router.call(Router.init([]))
   end
 
-  test "GET /content lists the tabs and focuses the newest" do
+  test "GET /content lists the tabs and focuses the newest", %{plans: plans} do
     # Far-future mtimes, so these outrank whatever other tests left in the Store.
     Store.put("route~main~older", "<p>older</p>", 9_000_000_001)
     Store.put("route~main~newer", "<p>newer</p>", 9_000_000_002)
@@ -52,7 +52,7 @@ defmodule Claudeview.RouterTest do
              "tabs"
            ]
 
-    assert List.last(body["watching"]) == "plan tab"
+    assert List.last(body["watching"]) == "#{plans} (plan tab)"
   end
 
   test "GET /download returns a document's Markdown as an attachment", %{content: content} do

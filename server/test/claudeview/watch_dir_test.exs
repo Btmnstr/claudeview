@@ -21,11 +21,13 @@ defmodule Claudeview.WatchDirTest do
              [{"/content", nil}, {"/plans", "plan"}]
   end
 
-  test "labels/0 gives CLAUDEVIEW_LABEL to the first plain directory only" do
-    put_env("WATCH_DIR", "/plans=plan:/content:/mnt/nfs")
-    assert WatchDir.labels() == ["plan tab", "/content", "/mnt/nfs"]
+  test "parse_specs/1 makes a relative directory absolute" do
+    assert WatchDir.parse_specs("docs:plans=plan") ==
+             [{Path.join(File.cwd!(), "docs"), nil}, {Path.join(File.cwd!(), "plans"), "plan"}]
+  end
 
-    put_env("CLAUDEVIEW_LABEL", "~/.claudeview")
-    assert WatchDir.labels() == ["plan tab", "~/.claudeview", "/mnt/nfs"]
+  test "labels/0 gives each directory's path, and the tab of a collapsed one" do
+    put_env("WATCH_DIR", "/home/me/plans=plan:/home/me/docs")
+    assert WatchDir.labels() == ["/home/me/plans (plan tab)", "/home/me/docs"]
   end
 end

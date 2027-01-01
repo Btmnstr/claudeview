@@ -63,7 +63,7 @@ supervised `Store` is already running — reuse it with unique tab names rather 
 
 ## Config (server env vars — see docs/GUIDE.md "Configuration")
 
-`PORT` `WATCH_DIR` `POLL_MS` `CLAUDEVIEW_LABEL` `WEB_DIR` `CLAUDEVIEW_SEED`.
+`PORT` `WATCH_DIR` `POLL_MS` `WEB_DIR` `CLAUDEVIEW_SEED`.
 `config/config.exs` is intentionally empty.
 
 ## Conventions
